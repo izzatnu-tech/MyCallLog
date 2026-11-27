@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="logo_bg">#FFFFFFFF</color>
+    <color name="bg">#FFFFFFFF</color>
+    <color name="text">#FF191B1E</color>
+    <color name="secondary">#FF656970</color>
+    <color name="surface">#FFF5F5F6</color>
+    <color name="gold">#FF87621F</color>
+    <color name="ok">#FF23865D</color>
+    <color name="warn">#FFC07826</color>
+    <color name="err">#FFD14343</color>
+</resources>

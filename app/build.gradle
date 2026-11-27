@@ -1,5 +1,8 @@
 plugins {
     id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+    id 'org.jetbrains.kotlin.plugin.compose'
+    id 'com.google.devtools.ksp'
 }
 
 android {
@@ -7,17 +10,16 @@ android {
     compileSdk 34
 
     defaultConfig {
+        // Must never change: updates keep the archive only with the same id + signing key.
         applicationId "com.mycalllog.app"
-        minSdk 24
+        minSdk 26
         targetSdk 34
-        // Every GitHub build gets a higher number, so each new APK installs as an update.
         def build = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger()
         versionCode build
-        versionName "1." + build
+        versionName "2.0." + build
     }
 
-    // One fixed key for every build. Android only installs an update over the old app
-    // (keeping its data) when both are signed with the same key. Do not change it.
+    // One fixed key for every build. Do not change it.
     signingConfigs {
         fixed {
             storeFile file('mycalllog.keystore')
@@ -38,9 +40,56 @@ android {
     }
 
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = '17'
+        freeCompilerArgs += ['-opt-in=androidx.compose.material3.ExperimentalMaterial3Api',
+                             '-opt-in=androidx.compose.foundation.ExperimentalFoundationApi',
+                             '-opt-in=androidx.compose.foundation.layout.ExperimentalLayoutApi']
+    }
+    buildFeatures {
+        compose true
+        buildConfig true
+    }
+    packagingOptions {
+        resources { excludes += ['/META-INF/{AL2.0,LGPL2.1}'] }
     }
 }
 
-// No external libraries: the app uses only the Android framework.
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
+dependencies {
+    def composeBom = platform('androidx.compose:compose-bom:2024.09.03')
+    implementation composeBom
+    implementation 'androidx.compose.ui:ui'
+    implementation 'androidx.compose.foundation:foundation'
+    implementation 'androidx.compose.material3:material3'
+    implementation 'androidx.compose.animation:animation'
+    implementation 'androidx.activity:activity-compose:1.9.2'
+    implementation 'androidx.navigation:navigation-compose:2.8.2'
+    implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.8.6'
+    implementation 'androidx.lifecycle:lifecycle-viewmodel-compose:2.8.6'
+    implementation 'androidx.lifecycle:lifecycle-process:2.8.6'
+    implementation 'androidx.core:core-ktx:1.13.1'
+    implementation 'androidx.core:core-splashscreen:1.0.1'
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.biometric:biometric:1.1.0'
+
+    def room = '2.6.1'
+    implementation "androidx.room:room-runtime:$room"
+    implementation "androidx.room:room-ktx:$room"
+    implementation "androidx.room:room-paging:$room"
+    ksp "androidx.room:room-compiler:$room"
+
+    implementation 'androidx.paging:paging-runtime-ktx:3.3.2'
+    implementation 'androidx.paging:paging-compose:3.3.2'
+    implementation 'androidx.work:work-runtime-ktx:2.9.1'
+    implementation 'com.googlecode.libphonenumber:libphonenumber:8.13.47'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1'
+
+    testImplementation 'junit:junit:4.13.2'
+}
