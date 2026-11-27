@@ -1,5 +1,9 @@
 package com.mycalllog.app.ui.calls
 
+import kotlinx.coroutines.launch
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.gestures.draggable
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -82,25 +86,46 @@ fun Swipeable(right: SwipeAction, left: SwipeAction, enabled: Boolean, haptics: 
     if (!enabled || (right == SwipeAction.NONE && left == SwipeAction.NONE)) { content(); return }
     val c = LocalMyLog.current
     val hf = LocalHapticFeedback.current
-    // In RTL, StartToEnd = finger moving left. Map to the physical direction the user sees.
-    val state = rememberSwipeToDismissBoxState(confirmValueChange = { v ->
-        when (v) {
-            SwipeToDismissBoxValue.EndToStart -> { if (haptics) hf.performHapticFeedback(HapticFeedbackType.LongPress); onAction(right) }
-            SwipeToDismissBoxValue.StartToEnd -> { if (haptics) hf.performHapticFeedback(HapticFeedbackType.LongPress); onAction(left) }
-            else -> {}
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val off = remember { androidx.compose.animation.core.Animatable(0f) }
+    var width by remember { androidx.compose.runtime.mutableFloatStateOf(1f) }
+    var armed by remember { androidx.compose.runtime.mutableStateOf(false) }
+    // The action fires only when the row is dragged ~80% of its width and released. Physical direction: dx>0 = finger moves right.
+    val need = 0.8f
+    val ds = androidx.compose.foundation.gestures.rememberDraggableState { d ->
+        scope.launch {
+            var n = off.value + d
+            if (n > 0 && right == SwipeAction.NONE) n = 0f
+            if (n < 0 && left == SwipeAction.NONE) n = 0f
+            off.snapTo(n.coerceIn(-width, width))
+            val now = kotlin.math.abs(off.value) >= need * width
+            if (now && !armed && haptics) hf.performHapticFeedback(HapticFeedbackType.LongPress)
+            armed = now
         }
-        false
-    }, positionalThreshold = { it * 0.35f })
-    SwipeToDismissBox(state, enableDismissFromStartToEnd = left != SwipeAction.NONE, enableDismissFromEndToStart = right != SwipeAction.NONE,
-        backgroundContent = {
-            val dir = state.dismissDirection
-            val a = if (dir == SwipeToDismissBoxValue.EndToStart) right else left
+    }
+    Box(Modifier.fillMaxWidth().onSizeChanged { width = it.width.toFloat().coerceAtLeast(1f) }) {
+        if (off.value != 0f) {
+            val a = if (off.value > 0) right else left
             val col = if (a == SwipeAction.WHATSAPP) Color(0xFF25D366) else c.gold
-            Box(Modifier.fillMaxSize().background(col.copy(alpha = 0.16f)).padding(horizontal = 24.dp),
-                contentAlignment = if (dir == SwipeToDismissBoxValue.EndToStart) Alignment.CenterStart else Alignment.CenterEnd) {
-                if (dir != SwipeToDismissBoxValue.Settled) LIcon(swipeIcon(a), col, 24.dp, a.ar)
+            val prog = (kotlin.math.abs(off.value) / (need * width)).coerceIn(0f, 1f)
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+                Box(Modifier.matchParentSize().background(col.copy(alpha = 0.10f + 0.12f * prog)).padding(horizontal = 24.dp),
+                    contentAlignment = if (off.value > 0) Alignment.CenterStart else Alignment.CenterEnd) {
+                    LIcon(swipeIcon(a), col.copy(alpha = 0.4f + 0.6f * prog), 24.dp, a.ar)
+                }
             }
-        }) { content() }
+        }
+        Box(Modifier.offset { androidx.compose.ui.unit.IntOffset(off.value.toInt(), 0) }
+            .draggable(ds, androidx.compose.foundation.gestures.Orientation.Horizontal, onDragStopped = {
+                val fire = kotlin.math.abs(off.value) >= need * width
+                val a = if (off.value > 0) right else left
+                armed = false
+                scope.launch {
+                    off.animateTo(0f, tween(180))
+                    if (fire) onAction(a)
+                }
+            })) { content() }
+    }
 }
 
 @Composable
@@ -148,6 +173,7 @@ fun CallRowView(
                 }
             }
         }
+        Spacer(Modifier.width(10.dp))
         Text(Fmt.callDuration(r.type, r.duration), style = TypeScale.duration,
             color = if (r.duration == null && g != TypeGroup.MISSED) c.secondary else c.text)
         if (!selecting) IconBtn(R.drawable.ic_phone, "اتصال", c.gold, 20.dp, onCall) else Spacer(Modifier.width(12.dp))
@@ -178,6 +204,7 @@ fun GroupRowView(
                 if (name != null) Highlighted(number, query, TypeScale.number, c.secondary)
                 Text("آخر مكالمة ${Fmt.dateTime(g.lastDate)}", style = TypeScale.date, color = c.secondary, maxLines = 1)
             }
+            Spacer(Modifier.width(10.dp))
             Column(horizontalAlignment = Alignment.End) {
                 Text(Fmt.hms(g.total), style = TypeScale.duration, color = c.text)
                 Text("${g.cnt} مكالمة" + if (g.unknownDur > 0) " · ناقص" else "", style = TypeScale.date, color = c.secondary)
@@ -211,7 +238,8 @@ fun GroupRowView(
                             val meta = listOfNotNull(t.ar, r.simLabel ?: r.simSlot?.let { "SIM $it" }, r.operatorName, r.tech).joinToString(" · ")
                             Text(meta, style = TypeScale.date, color = c.secondary, maxLines = 1)
                         }
-                        Text(Fmt.callDuration(r.type, r.duration), style = TypeScale.duration, color = c.text)
+                        Spacer(Modifier.width(10.dp))
+        Text(Fmt.callDuration(r.type, r.duration), style = TypeScale.duration, color = c.text)
                     }
                 }
                 if (rows != null && rows!!.size >= limit && limit < g.cnt) {

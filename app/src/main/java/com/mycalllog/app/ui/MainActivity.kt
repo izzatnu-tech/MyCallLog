@@ -248,7 +248,7 @@ fun AppRoot(deepLink: MutableStateFlow<String?>) {
             }
         }
         AnimatedVisibility(showBar, enter = slideInVertically(tween(dur(Motion.NAV))) { it }, exit = slideOutVertically(tween(dur(Motion.NAV))) { it }) {
-            NavigationBar(containerColor = c.background, tonalElevation = 0.dp, modifier = Modifier.height(64.dp + 0.dp)) {
+            NavigationBar(containerColor = c.background, tonalElevation = 0.dp) {
                 tabs.forEach { t ->
                     val selected = route == t.route
                     NavigationBarItem(selected = selected, onClick = {
@@ -259,7 +259,7 @@ fun AppRoot(deepLink: MutableStateFlow<String?>) {
                 }
             }
         }
-        Spacer(Modifier.navigationBarsPadding())
+        if (!showBar) Spacer(Modifier.navigationBarsPadding())
     }
 }
 
