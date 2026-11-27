@@ -5,6 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -79,7 +80,7 @@ fun BarChart(data: List<Bucket>, byDuration: Boolean, height: Dp = 160.dp, label
         val p = picked?.let { data.getOrNull(it) }
         Text(p?.let { "${label(it.key)} · ${it.count} مكالمة · ${Fmt.total(it.duration)}" } ?: " ", style = TypeScale.date, color = c.gold)
         Canvas(Modifier.fillMaxWidth().height(height).semantics { contentDescription = desc }.pointerInput(data) {
-            detectTapGesturesCompat { off ->
+            detectTapGestures { off ->
                 val w = size.width / data.size
                 // RTL: first bucket on the right
                 val idx = (data.size - 1 - (off.x / w).toInt()).coerceIn(0, data.size - 1)
@@ -104,8 +105,6 @@ fun BarChart(data: List<Bucket>, byDuration: Boolean, height: Dp = 160.dp, label
     }
 }
 
-private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.detectTapGesturesCompat(onTap: (Offset) -> Unit) =
-    androidx.compose.foundation.gestures.detectTapGestures(onTap = onTap)
 
 val WEEKDAYS = listOf("أحد", "اثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت")
 
@@ -122,7 +121,7 @@ fun Heatmap(m: Array<LongArray>) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(WEEKDAYS[d], style = TypeScale.nav, color = c.secondary, modifier = Modifier.width(44.dp))
                 Canvas(Modifier.weight(1f).height(16.dp).pointerInput(m, d) {
-                    detectTapGesturesCompat { off -> val h = 23 - (off.x / (size.width / 24f)).toInt().coerceIn(0, 23); picked = d to h }
+                    detectTapGestures { off -> val h = 23 - (off.x / (size.width / 24f)).toInt().coerceIn(0, 23); picked = d to h }
                 }) {
                     val w = size.width / 24f
                     for (h in 0 until 24) {
