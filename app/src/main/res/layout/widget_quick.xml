@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal"
+    android:background="@drawable/widget_bg" android:padding="4dp" android:layoutDirection="rtl">
+    <LinearLayout android:id="@+id/b1" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center">
+        <ImageView android:id="@+id/b1_icon" android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_search_gold" />
+        <TextView android:id="@+id/b1_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="بحث" android:textSize="10sp" android:textColor="#FF191B1E" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/b2" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center">
+        <ImageView android:id="@+id/b2_icon" android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_phone_missed_gold" />
+        <TextView android:id="@+id/b2_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="الفائتة" android:textSize="10sp" android:textColor="#FF191B1E" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/b3" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center">
+        <ImageView android:id="@+id/b3_icon" android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chart_stats_gold" />
+        <TextView android:id="@+id/b3_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="إحصائيات" android:textSize="10sp" android:textColor="#FF191B1E" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/b4" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center">
+        <ImageView android:id="@+id/b4_icon" android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_database_backup_gold" />
+        <TextView android:id="@+id/b4_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="نسخة" android:textSize="10sp" android:textColor="#FF191B1E" />
+    </LinearLayout>
+</LinearLayout>

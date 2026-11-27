@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical"
+    android:background="@drawable/widget_bg" android:padding="12dp" android:layoutDirection="rtl">
+    <TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="اليوم" android:textSize="13sp" android:textColor="#FF656970" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical">
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
+            <TextView android:id="@+id/v1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="22sp" android:textStyle="bold" android:textColor="#FF191B1E" />
+            <TextView android:id="@+id/l1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="مكالمة" android:textSize="11sp" android:textColor="#FF656970" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
+            <TextView android:id="@+id/v2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="22sp" android:textStyle="bold" android:textColor="#FF191B1E" />
+            <TextView android:id="@+id/l2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="مدة الحديث" android:textSize="11sp" android:textColor="#FF656970" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
+            <TextView android:id="@+id/v3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="22sp" android:textStyle="bold" android:textColor="#FFD14343" />
+            <TextView android:id="@+id/l3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="فائتة" android:textSize="11sp" android:textColor="#FF656970" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

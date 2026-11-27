@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="search" android:enabled="true" android:icon="@drawable/sc_search"
+        android:shortcutShortLabel="@string/sc_search">
+        <intent android:action="android.intent.action.VIEW" android:data="mylog://search"
+            android:targetPackage="com.mycalllog.app" android:targetClass="com.mycalllog.app.ui.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="missed" android:enabled="true" android:icon="@drawable/sc_missed"
+        android:shortcutShortLabel="@string/sc_missed">
+        <intent android:action="android.intent.action.VIEW" android:data="mylog://missed"
+            android:targetPackage="com.mycalllog.app" android:targetClass="com.mycalllog.app.ui.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="stats" android:enabled="true" android:icon="@drawable/sc_stats"
+        android:shortcutShortLabel="@string/sc_stats">
+        <intent android:action="android.intent.action.VIEW" android:data="mylog://stats"
+            android:targetPackage="com.mycalllog.app" android:targetClass="com.mycalllog.app.ui.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="backup" android:enabled="true" android:icon="@drawable/sc_backup"
+        android:shortcutShortLabel="@string/sc_backup">
+        <intent android:action="android.intent.action.VIEW" android:data="mylog://backup"
+            android:targetPackage="com.mycalllog.app" android:targetClass="com.mycalllog.app.ui.MainActivity" />
+    </shortcut>
+</shortcuts>
