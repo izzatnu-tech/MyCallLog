@@ -224,7 +224,7 @@ fun AppRoot(deepLink: MutableStateFlow<String?>) {
                         onSettingsDensity = { nav.navigate(Routes.APPEARANCE) })
                 }
                 composable(Routes.DASH) { DashboardScreen(health, nav) }
-                composable(Routes.STATS) { StatsScreen(nav) }
+                composable(Routes.STATS) { StatsScreen(nav, callsVm) }
                 composable(Routes.SETTINGS) { SettingsScreen(nav, health) }
                 composable(Routes.TIMESHEET, arguments = listOf(navArgument("norm") { type = NavType.StringType },
                     navArgument("draft") { type = NavType.LongType; defaultValue = 0L })) { e ->

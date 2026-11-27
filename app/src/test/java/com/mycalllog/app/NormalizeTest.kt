@@ -20,7 +20,7 @@ class NormalizeTest {
     @Test fun shortAndUnknown() {
         assertEquals("911", Normalize.number("911", "JO").norm)
         assertEquals(Normalize.UNKNOWN, Normalize.number("", "JO").norm)
-        assertEquals(Normalize.UNKNOWN, Normalize.number("-2", "JO").norm.let { if (it == "2") Normalize.UNKNOWN else it })
+        assertEquals(Normalize.UNKNOWN, Normalize.number("-2", "JO").norm)
     }
     @Test fun arabicText() {
         assertEquals("احمد", Normalize.text("أحمَد"))

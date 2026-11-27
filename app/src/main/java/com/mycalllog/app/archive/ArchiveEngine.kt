@@ -144,7 +144,7 @@ object ArchiveEngine {
                     val feat = if (c.isNull(iFeat)) 0 else c.getInt(iFeat)
                     val pres = if (c.isNull(iPres)) null else c.getInt(iPres)
                     val iso = c.getString(iIso)?.takeIf { it.isNotBlank() } ?: region
-                    val parsed = Normalize.number(raw, iso)
+                    val parsed = if (pres != null && pres != CallLog.Calls.PRESENTATION_ALLOWED) Normalize.Parsed(Normalize.UNKNOWN, null) else Normalize.number(raw, iso)
                     val fp = Normalize.fingerprint(parsed.norm, date, type, dur)
                     val sim = acc?.let { sims[it] }
                     // Operator is only trusted for calls captured live (current SIM state = call-time state).

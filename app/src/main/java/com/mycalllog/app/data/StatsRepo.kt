@@ -30,8 +30,8 @@ enum class TopBy(val ar: String, val expr: String) {
 }
 
 /** All analytics are computed locally from the archive and can always be rebuilt. */
-class StatsRepo(ctx: Context) {
-    private val db = AppDb.get(ctx)
+class StatsRepo(val context: Context) {
+    private val db = AppDb.get(context)
     private val r get() = db.openHelper.readableDatabase
 
     private fun w(f: Filter): Pair<String, Array<Any>> { val a = mutableListOf<Any>(); val s = f.where(a); return s to a.toTypedArray() }
@@ -104,7 +104,7 @@ class StatsRepo(ctx: Context) {
         val sql = """SELECT c.normNumber, MAX(c.rawNumber), MAX(cc.name), NULL, COUNT(*), COALESCE(SUM(c.duration),0), MAX(c.date)
             ${Sql.FROM} WHERE $w GROUP BY c.normNumber HAVING COUNT(*) >= $minCalls
             AND c.normNumber NOT IN (SELECT c.normNumber ${Sql.FROM} WHERE $wi) ORDER BY MAX(c.date) DESC LIMIT $limit"""
-        return numberStats(sql, a + ai)
+        return numberStats(sql, arrayOf(*a, *ai))
     }
 
     fun oneTime(f: Filter, limit: Int = 50): List<NumberStat> {

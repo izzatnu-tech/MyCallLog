@@ -34,6 +34,8 @@ object Normalize {
     fun number(raw: String?, region: String?): Parsed {
         if (raw == null) return Parsed(UNKNOWN, null)
         val cleaned = asciiDigits(raw).trim()
+        // Android uses -1/-2/-3 for unknown/private/payphone.
+        if (cleaned.matches(Regex("^-\\d$"))) return Parsed(UNKNOWN, null)
         val digits = cleaned.filter { it in '0'..'9' }
         if (digits.isEmpty()) return Parsed(UNKNOWN, null)
         val plus = cleaned.trimStart().startsWith("+")

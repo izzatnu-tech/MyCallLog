@@ -316,14 +316,7 @@ fun CallsScreen(
                     val dc = dayCounts[k]
                     Column { DayHeader(l, dc?.first, dc?.second); Divider() }
                 }
-                AnimatedVisibility(newCount > 0, Modifier.align(Alignment.TopCenter).padding(top = 48.dp), enter = fadeIn(), exit = fadeOut()) {
-                    Row(Modifier.clip(RoundedCornerShape(20.dp)).background(c.gold).clickable { scope.launch { listState.animateScrollToItem(0) } }
-                        .padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        LIcon(R.drawable.ic_arrow_up, androidx.compose.ui.graphics.Color.White, 16.dp)
-                        Spacer(Modifier.width(6.dp))
-                        Text("$newCount مكالمة جديدة", style = TypeScale.label, color = androidx.compose.ui.graphics.Color.White)
-                    }
-                }
+                NewCallsPill(newCount, Modifier.align(Alignment.TopCenter).padding(top = 48.dp)) { scope.launch { listState.animateScrollToItem(0) } }
             } else {
                 if (groups.itemCount == 0 && groups.loadState.refresh !is LoadState.Loading)
                     MyLogEmptyState(R.drawable.ic_filter_x, if (archived == 0) "لا توجد مكالمات مؤرشفة بعد" else "لا نتائج مطابقة")
@@ -420,6 +413,19 @@ fun CallsScreen(
                 }
             }
         }, confirmButton = { TextButton({ savedDialog = false }) { Text("إغلاق", color = c.gold) } })
+}
+
+@Composable
+private fun NewCallsPill(n: Int, modifier: Modifier, onClick: () -> Unit) {
+    val c = LocalMyLog.current
+    AnimatedVisibility(n > 0, modifier, enter = fadeIn(), exit = fadeOut()) {
+        Row(Modifier.clip(RoundedCornerShape(20.dp)).background(c.gold).clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            LIcon(R.drawable.ic_arrow_up, androidx.compose.ui.graphics.Color.White, 16.dp)
+            Spacer(Modifier.width(6.dp))
+            Text("$n مكالمة جديدة", style = TypeScale.label, color = androidx.compose.ui.graphics.Color.White)
+        }
+    }
 }
 
 @Composable
