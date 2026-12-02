@@ -83,12 +83,14 @@ private fun FTile(label: String, selected: Boolean, modifier: Modifier = Modifie
     }
 }
 
+private class TileSpec(val label: String, val selected: Boolean, val icon: Int? = null, val tint: Color? = null, val onClick: () -> Unit)
+
 @Composable
-private fun TileGrid(items: List<@Composable (Modifier) -> Unit>, perRow: Int = 3) {
+private fun TileGrid(items: List<TileSpec>, perRow: Int = 3) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items.chunked(perRow).forEach { rowItems ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                rowItems.forEach { it(Modifier.weight(1f)) }
+                rowItems.forEach { FTile(it.label, it.selected, Modifier.weight(1f), it.icon, it.tint, it.onClick) }
                 repeat(perRow - rowItems.size) { Spacer(Modifier.weight(1f)) }
             }
         }
@@ -142,35 +144,34 @@ fun FilterCard(vm: CallsViewModel, onDismiss: () -> Unit) {
                             modifier = Modifier.fillMaxWidth().padding(top = 16.dp))
                         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
                             Sect("النوع")
-                            TileGrid(TypeGroup.values().map { t -> { m: Modifier -> FTile(t.ar, t in f.types, m, typeIcon(t), c.type(t)) { f = f.copy(types = f.types.tog(t)) } } })
+                            TileGrid(TypeGroup.values().map { t -> TileSpec(t.ar, t in f.types, typeIcon(t), c.type(t)) { f = f.copy(types = f.types.tog(t)) } })
                             Sect("الفترة")
-                            val customLabel = if (f.period.kind == PeriodKind.CUSTOM && f.period.from != null) "${Fmt.date(f.period.from!!)}" else "فترة محددة"
-                            TileGrid(PeriodKind.values().map { k -> { m: Modifier ->
-                                FTile(if (k == PeriodKind.CUSTOM) customLabel else k.ar, f.period.kind == k, m) {
+                            TileGrid(PeriodKind.values().map { k ->
+                                TileSpec(if (k == PeriodKind.CUSTOM) "فترة محددة" else k.ar, f.period.kind == k) {
                                     if (k == PeriodKind.CUSTOM) page = FPage.PERIOD else f = f.copy(period = if (f.period.kind == k) Period(PeriodKind.ALL) else Period(k))
                                 }
-                            } })
+                            })
                             Sect("المدة")
                             val customDur = f.minDur != null || f.maxDur != null
-                            TileGrid(DurBucket.values().map { d -> { m: Modifier -> FTile(d.ar, d in f.durations, m) { f = f.copy(durations = f.durations.tog(d)) } } } +
-                                listOf { m: Modifier -> FTile("مدة محددة", customDur, m) { page = FPage.DURATION } })
+                            TileGrid(DurBucket.values().map { d -> TileSpec(d.ar, d in f.durations) { f = f.copy(durations = f.durations.tog(d)) } } +
+                                TileSpec("مدة محددة", customDur) { page = FPage.DURATION })
                             if (sims.isNotEmpty()) {
                                 Sect("الخط")
-                                TileGrid(sims.map { s -> { m: Modifier -> FTile(s.toIntOrNull()?.let { "SIM $it" } ?: s, s in f.sims, m) { f = f.copy(sims = f.sims.tog(s)) } } })
+                                TileGrid(sims.map { s -> TileSpec(s.toIntOrNull()?.let { "SIM $it" } ?: s, s in f.sims) { f = f.copy(sims = f.sims.tog(s)) } })
                             }
                             Sect("الأرقام")
                             TileGrid(listOf(
-                                { m: Modifier -> FTile("محفوظ", f.saved == true, m) { f = f.copy(saved = if (f.saved == true) null else true) } },
-                                { m: Modifier -> FTile("غير محفوظ", f.saved == false, m) { f = f.copy(saved = if (f.saved == false) null else false) } },
-                                { m: Modifier -> FTile("مكررات محتملة", f.onlySuspect, m) { f = f.copy(onlySuspect = !f.onlySuspect) } },
-                            ) + countries.map { cc -> { m: Modifier -> FTile("+$cc", cc in f.countries, m) { f = f.copy(countries = f.countries.tog(cc)) } } })
+                                TileSpec("محفوظ", f.saved == true) { f = f.copy(saved = if (f.saved == true) null else true) },
+                                TileSpec("غير محفوظ", f.saved == false) { f = f.copy(saved = if (f.saved == false) null else false) },
+                                TileSpec("مكررات محتملة", f.onlySuspect) { f = f.copy(onlySuspect = !f.onlySuspect) },
+                            ) + countries.map { cc -> TileSpec("+$cc", cc in f.countries) { f = f.copy(countries = f.countries.tog(cc)) } })
                             if (devices.size > 1) {
                                 Sect("الجهاز")
-                                TileGrid(devices.map { d -> { m: Modifier -> FTile(d.label, d.deviceId in f.devices, m) { f = f.copy(devices = f.devices.tog(d.deviceId)) } } }, 2)
+                                TileGrid(devices.map { d -> TileSpec(d.label, d.deviceId in f.devices) { f = f.copy(devices = f.devices.tog(d.deviceId)) } }, 2)
                             }
                             if (tags.isNotEmpty()) {
                                 Sect("التصنيفات")
-                                TileGrid(tags.map { t -> { m: Modifier -> FTile(t.name, t.id in f.tags, m, R.drawable.ic_tag, Color(t.color)) { f = f.copy(tags = f.tags.tog(t.id)) } } })
+                                TileGrid(tags.map { t -> TileSpec(t.name, t.id in f.tags, R.drawable.ic_tag, Color(t.color)) { f = f.copy(tags = f.tags.tog(t.id)) } })
                             }
                             Spacer(Modifier.height(14.dp))
                         }
