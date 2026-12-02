@@ -141,7 +141,7 @@ fun HomeSearchRow(query: String, onQuery: (String) -> Unit, filterCount: Int, on
 }
 
 @Composable
-fun TotalsCards(count: Int, duration: Long) {
+fun TotalsCards(count: Long, duration: Long) {
     val c = LocalMyLog.current
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(Modifier.weight(1f).glass(RoundedCornerShape(22.dp), 4).padding(horizontal = 12.dp, vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
