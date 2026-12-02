@@ -347,14 +347,14 @@ fun CallsScreen(
                 // floating jump arrows (up with new-calls counter, down)
                 val canUp by remember { derivedStateOf { groupState.firstVisibleItemIndex > 3 } }
                 val canDown by remember { derivedStateOf { groupState.canScrollForward } }
-                AnimatedVisibility(canUp, Modifier.align(Alignment.TopCenter).padding(top = 10.dp), enter = fadeIn(), exit = fadeOut()) {
+                FloatFade(canUp, Modifier.align(Alignment.TopCenter).padding(top = 10.dp)) {
                     Row(Modifier.height(44.dp).clip(RoundedCornerShape(22.dp)).background(c.surface.copy(alpha = 0.92f))
                         .clickable { scope.launch { groupState.animateScrollToItem(0) } }.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                         LIcon(R.drawable.ic_arrow_up, c.text, 22.dp, "إلى الأعلى")
                         if (newCount > 0) { Spacer(Modifier.width(8.dp)); Text("$newCount", style = TypeScale.kpi.copy(fontSize = 17.sp), color = c.gold) }
                     }
                 }
-                AnimatedVisibility(canDown, Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp), enter = fadeIn(), exit = fadeOut()) {
+                FloatFade(canDown, Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp)) {
                     Box(Modifier.size(44.dp).clip(CircleShape).background(c.surface.copy(alpha = 0.92f))
                         .clickable { scope.launch { groupState.animateScrollToItem((groups.itemCount - 1).coerceAtLeast(0)) } }, contentAlignment = Alignment.Center) {
                         LIcon(R.drawable.ic_arrow_down, c.text, 22.dp, "إلى آخر السجل")
@@ -438,6 +438,11 @@ fun CallsScreen(
                 }
             }
         }, confirmButton = { TextButton({ savedDialog = false }) { Text("إغلاق", color = c.gold) } })
+}
+
+@Composable
+private fun FloatFade(visible: Boolean, modifier: Modifier, content: @Composable () -> Unit) {
+    androidx.compose.animation.AnimatedVisibility(visible, modifier, enter = fadeIn(), exit = fadeOut()) { content() }
 }
 
 @Composable
