@@ -173,6 +173,7 @@ fun HomeRow(
     g: GroupRow, name: String?, expanded: Boolean, isLast: Boolean,
     onToggle: () -> Unit, onInfo: () -> Unit, loadCalls: suspend (Int) -> List<CallRow>,
     selecting: Boolean = false, selected: Boolean = false, onLong: () -> Unit = {},
+    blink: Boolean = false, onBlinked: () -> Unit = {},
 ) {
     val c = LocalMyLog.current
     val number = Names.ltr(Names.number(g.rawNumber, g.normNumber))
@@ -184,12 +185,16 @@ fun HomeRow(
     val operator = last?.let { it.operatorName ?: it.simLabel ?: it.simSlot?.let { s -> "SIM $s" } }
     val sub = if (missed) listOfNotNull("فائتة", operator).joinToString(" · ")
     else listOfNotNull(if (name == null) "غير محفوظ" else operator, last?.let { Fmt.callDuration(it.type, it.duration) }).joinToString(" · ")
+    val flash = remember { androidx.compose.animation.core.Animatable(0f) }
+    androidx.compose.runtime.LaunchedEffect(blink) {
+        if (blink) { repeat(3) { flash.animateTo(1f, tween(300)); flash.animateTo(0f, tween(300)) }; onBlinked() }
+    }
     val rot by animateFloatAsState(if (expanded) 180f else 0f, tween(200), label = "chev")
     val pal = D.Avatars[(g.normNumber.hashCode() and 0x7fffffff) % 4]
 
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
         Box {
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (selected) c.gold.copy(alpha = 0.08f) else Color.Transparent)
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (selected) c.gold.copy(alpha = 0.08f) else c.gold.copy(alpha = 0.20f * flash.value))
                 .combinedClickable(onClick = onToggle, onLongClick = onLong).padding(vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (selecting) {
                     Box(Modifier.size(24.dp).clip(CircleShape).background(if (selected) c.gold else Color.Transparent)

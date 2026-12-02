@@ -141,6 +141,8 @@ fun CallsScreen(
     var showShield by remember { mutableStateOf(false) }
     var tagMulti by remember { mutableStateOf(false) }
     var bookmarkIdx by remember { mutableIntStateOf(-1) }
+    var bookmarkNorm by remember { mutableStateOf<String?>(null) }
+    var blinkNorm by remember { mutableStateOf<String?>(null) }
     androidx.compose.runtime.LaunchedEffect(selActive) { AppState.selecting.value = selActive }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { AppState.selecting.value = false } }
     androidx.activity.compose.BackHandler(selActive) { selMap.clear() }
@@ -160,7 +162,7 @@ fun CallsScreen(
     val top by AppState.scrollTop.collectAsState()
     LaunchedEffect(top) {
         if (top == com.mycalllog.app.ui.Routes.CALLS) {
-            if (grouped) groupState.animateScrollToItem(0) else listState.animateScrollToItem(0)
+            if (grouped) groupState.scrollToItem(0) else listState.animateScrollToItem(0)
             logoVisible = true; AppState.scrollTop.value = null
         }
     }
@@ -231,15 +233,15 @@ fun CallsScreen(
                 com.mycalllog.app.ui.home.GlassCircleButton(R.drawable.ic_ellipsis_vertical, "المزيد") { menu = true }
                 androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl) {
                     DropdownMenu(menu, { menu = false }) {
-                        DropdownMenuItem({ Text("الفرز") }, { sortDialog = true; menu = false }, leadingIcon = { LIcon(R.drawable.ic_arrow_down_up, size = 18.dp) })
-                        DropdownMenuItem({ Text("الفلاتر المحفوظة") }, { savedDialog = true; menu = false }, leadingIcon = { LIcon(R.drawable.ic_bookmark, size = 18.dp) })
                         DropdownMenuItem({ Text("تصدير") }, {
                             AppState.pendingReport.value = ReportRequest(if (vm.currentFilter().isDefault && query.isBlank()) ReportScope.ALL else ReportScope.FILTER, vm.currentFilter())
                             menu = false; onReport()
                         }, leadingIcon = { LIcon(R.drawable.ic_file_output, size = 18.dp) })
                         DropdownMenuItem({ Text("استيراد") }, { menu = false; onImport() }, leadingIcon = { LIcon(R.drawable.ic_file_input, size = 18.dp) })
-                        DropdownMenuItem({ Text("كثافة العرض: ${density.ar}") }, { menu = false; onSettingsDensity() }, leadingIcon = { LIcon(R.drawable.ic_rows_3, size = 18.dp) })
-                        DropdownMenuItem({ Text("التحقق من اكتمال السجل") }, { vm.checkNow(); menu = false; Actions.toast(ctx, "بدأ الفحص الشامل") }, leadingIcon = { LIcon(R.drawable.ic_refresh_cw, size = 18.dp) })
+                        DropdownMenuItem({ Text("تحديد الكل") }, {
+                            menu = false
+                            for (i in 0 until groups.itemCount) groups.peek(i)?.let { selMap[it.normNumber] = it }
+                        }, leadingIcon = { LIcon(R.drawable.ic_list_checks, size = 18.dp) })
                     }
                 }
             }
@@ -336,6 +338,7 @@ fun CallsScreen(
                                     onInfo = { openGroupActions(g) },
                                     loadCalls = { lim -> vm.callsOf(g.normNumber, lim) },
                                     selecting = selActive, selected = g.normNumber in selMap,
+                                    blink = g.normNumber == blinkNorm, onBlinked = { blinkNorm = null },
                                     onLong = { if (haptics) hf.performHapticFeedback(HapticFeedbackType.LongPress); selMap[g.normNumber] = g })
                             }
                         }
@@ -344,17 +347,23 @@ fun CallsScreen(
                 // floating jump arrows (up with new-calls counter, down)
                 val canUp by remember { derivedStateOf { groupState.firstVisibleItemIndex > 3 } }
                 val canDown by remember { derivedStateOf { groupState.canScrollForward } }
+                // the bookmark disappears once you are back at (or past) the spot it points to
+                LaunchedEffect(groupState.firstVisibleItemIndex) { if (bookmarkIdx >= 0 && groupState.firstVisibleItemIndex >= bookmarkIdx) { bookmarkIdx = -1; bookmarkNorm = null } }
                 Row(Modifier.align(Alignment.TopCenter).padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     FloatFade(canUp && !selActive, Modifier) {
                         com.mycalllog.app.ui.home.FloatArrow(R.drawable.ic_arrow_up, "إلى الأعلى", newCount, {
-                            bookmarkIdx = groupState.firstVisibleItemIndex
-                            scope.launch { groupState.animateScrollToItem(0) }
+                            val first = groupState.firstVisibleItemIndex
+                            bookmarkIdx = first; bookmarkNorm = groups.peek(first)?.normNumber
+                            scope.launch { groupState.scrollToItem(0) }
                         })
                     }
                     FloatFade(bookmarkIdx >= 0 && !selActive, Modifier) {
                         com.mycalllog.app.ui.home.FloatArrow(R.drawable.ic_bookmark, "العودة إلى مكاني", 0, {
-                            val i = bookmarkIdx; bookmarkIdx = -1
-                            scope.launch { groupState.animateScrollToItem(i.coerceAtLeast(0)) }
+                            val n = bookmarkNorm
+                            var idx = bookmarkIdx
+                            if (n != null) for (k in 0 until groups.itemCount) if (groups.peek(k)?.normNumber == n) { idx = k; break }
+                            bookmarkIdx = -1; bookmarkNorm = null
+                            scope.launch { groupState.scrollToItem((idx - 1).coerceAtLeast(0)); blinkNorm = n }
                         })
                     }
                 }
@@ -371,7 +380,7 @@ fun CallsScreen(
                     },
                 ), Modifier.align(Alignment.BottomCenter))
                 FloatFade(canDown && !selActive, Modifier.align(Alignment.BottomCenter).padding(bottom = 124.dp)) {
-                    com.mycalllog.app.ui.home.FloatArrow(R.drawable.ic_arrow_down, "إلى آخر السجل", 0, { scope.launch { groupState.animateScrollToItem((groups.itemCount - 1).coerceAtLeast(0)) } })
+                    com.mycalllog.app.ui.home.FloatArrow(R.drawable.ic_arrow_down, "إلى آخر السجل", 0, { scope.launch { groupState.scrollToItem((groups.itemCount - 1).coerceAtLeast(0)) } })
                 }
             }
         }

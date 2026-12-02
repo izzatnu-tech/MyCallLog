@@ -98,9 +98,9 @@ private fun TileGrid(items: List<TileSpec>, perRow: Int = 3) {
 }
 
 @Composable
-private fun Sect(title: String) {
+private fun Sect(title: String, first: Boolean = false) {
     val c = LocalMyLog.current
-    Text(title, fontFamily = Plex, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = c.secondary, modifier = Modifier.padding(top = 14.dp, bottom = 8.dp))
+    Text(title, fontFamily = Plex, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = c.secondary, modifier = Modifier.padding(top = if (first) 18.dp else 14.dp, bottom = 8.dp))
 }
 
 @Composable
@@ -140,20 +140,19 @@ fun FilterCard(vm: CallsViewModel, onDismiss: () -> Unit) {
             ) {
                 when (page) {
                     FPage.MAIN -> {
-                        Text("التصفية", fontFamily = Plex, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = c.text, textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth().padding(top = 16.dp))
                         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-                            Sect("النوع")
-                            TileGrid(TypeGroup.values().map { t -> TileSpec(t.ar, t in f.types, typeIcon(t), c.type(t)) { f = f.copy(types = f.types.tog(t)) } })
+                            Sect("النوع", first = true)
+                            TileGrid(TypeGroup.values().filter { it != TypeGroup.OTHER }.map { t -> TileSpec(t.ar, t in f.types, typeIcon(t), c.type(t)) { f = f.copy(types = f.types.tog(t)) } })
                             Sect("الفترة")
-                            TileGrid(PeriodKind.values().map { k ->
+                            val periodKinds = listOf(PeriodKind.TODAY, PeriodKind.YESTERDAY, PeriodKind.THIS_WEEK, PeriodKind.THIS_MONTH, PeriodKind.LAST_MONTH, PeriodKind.CUSTOM)
+                            TileGrid(periodKinds.map { k ->
                                 TileSpec(if (k == PeriodKind.CUSTOM) "فترة محددة" else k.ar, f.period.kind == k) {
                                     if (k == PeriodKind.CUSTOM) page = FPage.PERIOD else f = f.copy(period = if (f.period.kind == k) Period(PeriodKind.ALL) else Period(k))
                                 }
                             })
                             Sect("المدة")
                             val customDur = f.minDur != null || f.maxDur != null
-                            TileGrid(DurBucket.values().map { d -> TileSpec(d.ar, d in f.durations) { f = f.copy(durations = f.durations.tog(d)) } } +
+                            TileGrid(listOf(DurBucket.LT1, DurBucket.M1_5, DurBucket.GT5).map { d -> TileSpec(d.ar, d in f.durations) { f = f.copy(durations = f.durations.tog(d)) } } +
                                 TileSpec("مدة محددة", customDur) { page = FPage.DURATION })
                             if (sims.isNotEmpty()) {
                                 Sect("الخط")
@@ -161,24 +160,12 @@ fun FilterCard(vm: CallsViewModel, onDismiss: () -> Unit) {
                             }
                             Sect("الأرقام")
                             TileGrid(listOf(
-                                TileSpec("محفوظ", f.saved == true) { f = f.copy(saved = if (f.saved == true) null else true) },
-                                TileSpec("غير محفوظ", f.saved == false) { f = f.copy(saved = if (f.saved == false) null else false) },
-                                TileSpec("مكررات محتملة", f.onlySuspect) { f = f.copy(onlySuspect = !f.onlySuspect) },
-                            ) + countries.map { cc -> TileSpec("+$cc", cc in f.countries) { f = f.copy(countries = f.countries.tog(cc)) } })
-                            if (devices.size > 1) {
-                                Sect("الجهاز")
-                                TileGrid(devices.map { d -> TileSpec(d.label, d.deviceId in f.devices) { f = f.copy(devices = f.devices.tog(d.deviceId)) } }, 2)
-                            }
-                            if (tags.isNotEmpty()) {
-                                Sect("التصنيفات")
-                                TileGrid(tags.map { t -> TileSpec(t.name, t.id in f.tags, R.drawable.ic_tag, Color(t.color)) { f = f.copy(tags = f.tags.tog(t.id)) } })
-                            }
+                                TileSpec("محفوظة", f.saved == true) { f = f.copy(saved = if (f.saved == true) null else true) },
+                                TileSpec("غير محفوظة", f.saved == false) { f = f.copy(saved = if (f.saved == false) null else false) },
+                            ))
                             Spacer(Modifier.height(14.dp))
                         }
-                        CardBottom(onClear = { f = Filter() }, onOk = { vm.setFilter(f.copy(query = "")); onDismiss() }) {
-                            Text("حفظ", fontFamily = Plex, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = c.gold,
-                                modifier = Modifier.clip(RoundedCornerShape(20.dp)).clickable { saveDialog = true }.padding(horizontal = 12.dp, vertical = 10.dp))
-                        }
+                        CardBottom(onClear = { f = Filter() }, onOk = { vm.setFilter(f.copy(query = "")); onDismiss() })
                     }
                     FPage.PERIOD -> PeriodPage(f.period, { p -> f = f.copy(period = p) }, onBack = { page = FPage.MAIN })
                     FPage.DURATION -> DurationPage(f.minDur, f.maxDur, { a, b -> f = f.copy(minDur = a, maxDur = b) }, onBack = { page = FPage.MAIN })

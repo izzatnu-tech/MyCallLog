@@ -68,6 +68,7 @@ enum class DurBucket(val ar: String, val sql: String) {
     M1_5("1–5 دقائق", "(c.duration >= 60 AND c.duration < 300)"),
     M5_30("5–30 دقيقة", "(c.duration >= 300 AND c.duration < 1800)"),
     GT30("أكثر من 30 دقيقة", "(c.duration >= 1800)"),
+    GT5("أكثر من 5 دقائق", "(c.duration >= 300)"),
 }
 
 enum class CallSort(val ar: String, val sql: String) {
