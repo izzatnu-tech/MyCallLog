@@ -41,6 +41,8 @@ object AppState {
     val pendingImport = MutableStateFlow<android.net.Uri?>(null)
     /** Re-tapping the active tab scrolls it to the top. */
     val scrollTop = MutableStateFlow<String?>(null)
+    /** True while the home list is in multi-select mode (hides the bottom bar). */
+    val selecting = MutableStateFlow(false)
 }
 
 /** Name rule (spec 3): the current name in the phone, verbatim; otherwise the number only. */

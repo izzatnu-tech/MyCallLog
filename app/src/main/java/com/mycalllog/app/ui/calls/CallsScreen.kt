@@ -136,6 +136,14 @@ fun CallsScreen(
     var tagSelected by remember { mutableStateOf(false) }
     var logoVisible by remember { mutableStateOf(true) }
     var anchorCount by remember { mutableIntStateOf(-1) }
+    val selMap = remember { androidx.compose.runtime.mutableStateMapOf<String, GroupRow>() }
+    val selActive = selMap.isNotEmpty()
+    var showShield by remember { mutableStateOf(false) }
+    var tagMulti by remember { mutableStateOf(false) }
+    var bookmarkIdx by remember { mutableIntStateOf(-1) }
+    androidx.compose.runtime.LaunchedEffect(selActive) { AppState.selecting.value = selActive }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { AppState.selecting.value = false } }
+    androidx.activity.compose.BackHandler(selActive) { selMap.clear() }
 
     // deep links: search / missed
     val pendingAction by AppState.callsAction.collectAsState()
@@ -192,7 +200,11 @@ fun CallsScreen(
 
     Column(Modifier.fillMaxSize().background(c.background)) {
         // ---------- top bar ----------
-        if (sel.active) {
+        if (selActive) {
+            com.mycalllog.app.ui.home.SelectionHeader(selMap.values.sumOf { it.cnt }, selMap.values.sumOf { it.total }, onCancel = { selMap.clear() }, onSelectAll = {
+                for (i in 0 until groups.itemCount) groups.peek(i)?.let { selMap[it.normNumber] = it }
+            })
+        } else if (sel.active) {
             Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconBtn(R.drawable.ic_x, "إلغاء التحديد") { vm.clearSelection() }
                 Column(Modifier.weight(1f)) {
@@ -215,7 +227,7 @@ fun CallsScreen(
         } else {
             val shieldRes = when (health) { HealthState.OK -> R.drawable.ic_shield_check; HealthState.WARN -> R.drawable.ic_shield_alert; HealthState.STOPPED -> R.drawable.ic_shield_x }
             val shieldCol = when (health) { HealthState.OK -> com.mycalllog.app.ui.home.D.Shield; HealthState.WARN -> com.mycalllog.app.ui.home.D.Amber; HealthState.STOPPED -> com.mycalllog.app.ui.home.D.Red }
-            com.mycalllog.app.ui.home.HomeHeader(shieldRes, shieldCol, onHealth) {
+            com.mycalllog.app.ui.home.HomeHeader(shieldRes, shieldCol, { showShield = true }) {
                 com.mycalllog.app.ui.home.GlassCircleButton(R.drawable.ic_ellipsis_vertical, "المزيد") { menu = true }
                 androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl) {
                     DropdownMenu(menu, { menu = false }) {
@@ -234,6 +246,7 @@ fun CallsScreen(
         }
 
         // ---------- search + filter ----------
+        if (!selActive) {
         com.mycalllog.app.ui.home.HomeSearchRow(query, { vm.query.value = it }, filter.activeCount()) { showFilters = true }
         // active filters as removable chips
         val active = activeChips(filter)
@@ -247,6 +260,7 @@ fun CallsScreen(
         // ---------- totals ----------
         com.mycalllog.app.ui.home.TotalsCards(totals.count, totals.duration)
         Spacer(Modifier.height(2.dp))
+        }
 
         // ---------- list ----------
         Box(Modifier.weight(1f).fillMaxWidth().nestedScroll(nested)) {
@@ -294,8 +308,18 @@ fun CallsScreen(
                 }
                 NewCallsPill(newCount, Modifier.align(Alignment.TopCenter).padding(top = 48.dp)) { scope.launch { listState.animateScrollToItem(0) } }
             } else {
-                if (groups.itemCount == 0 && groups.loadState.refresh !is LoadState.Loading)
-                    MyLogEmptyState(R.drawable.ic_filter_x, if (archived == 0) "لا توجد مكالمات مؤرشفة بعد" else "لا نتائج مطابقة")
+                if (groups.itemCount == 0 && groups.loadState.refresh !is LoadState.Loading) {
+                    val hasPerm = remember(health) { com.mycalllog.app.archive.ArchiveEngine.hasCallLog(ctx) }
+                    val hl = com.mycalllog.app.ui.home.D
+                    if (!hasPerm) com.mycalllog.app.ui.home.HomeEmpty(R.drawable.ic_shield_alert, hl.Red, "صلاحية السجل مغلقة",
+                        "لا يوجد صلاحية لعرض سجل المكالمات، يرجى تفعيلها والموافقة عليها.\nلم يتم التعديل على سجل المكالمات المحفوظ.", "فتح الإعدادات",
+                        { try { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + ctx.packageName)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {} },
+                        Modifier.align(Alignment.TopCenter).padding(top = 60.dp))
+                    else if (archived == 0) com.mycalllog.app.ui.home.HomeEmpty(R.drawable.ic_phone, c.secondary, "لا توجد مكالمات مؤرشفة بعد", "ستظهر هنا فور التقاطها من سجل الهاتف.", null, {}, Modifier.align(Alignment.TopCenter).padding(top = 60.dp))
+                    else com.mycalllog.app.ui.home.HomeEmpty(R.drawable.ic_search, c.secondary, "لا يوجد نتائج",
+                        if (query.isNotBlank()) "لا يوجد مكالمات مطابقة لـ «$query»" else "لا يوجد مكالمات مطابقة للتصفية الحالية", "مسح البحث والفلاتر",
+                        { vm.resetFilters(); vm.query.value = "" }, Modifier.align(Alignment.TopCenter).padding(top = 60.dp))
+                }
                 LazyColumn(state = groupState, modifier = Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 130.dp)) {
                     items(groups.itemCount, key = groups.itemKey { it.normNumber }) { i ->
                         val g = groups[i] ?: return@items
@@ -305,11 +329,14 @@ fun CallsScreen(
                         val newDay = prev == null || Fmt.dayKey(prev.lastDate) != Fmt.dayKey(g.lastDate)
                         val lastOfDay = next == null || Fmt.dayKey(next.lastDate) != Fmt.dayKey(g.lastDate)
                         if (groupSort == GroupSort.LAST.name && newDay) com.mycalllog.app.ui.home.HomeDayLabel(Fmt.dayHeader(g.lastDate))
-                        Swipeable(swipeR, swipeL, true, haptics, { a -> doSwipe(a, t) }) {
+                        Swipeable(swipeR, swipeL, !selActive, haptics, { a -> doSwipe(a, t) }) {
                             Column(Modifier.background(c.background)) {
                                 com.mycalllog.app.ui.home.HomeRow(g, Names.group(g, contactsAllowed), g.normNumber in expanded, lastOfDay,
-                                    onToggle = { vm.toggleExpand(g.normNumber) }, onInfo = { openGroupActions(g) },
-                                    loadCalls = { lim -> vm.callsOf(g.normNumber, lim) })
+                                    onToggle = { if (selActive) { if (g.normNumber in selMap) selMap.remove(g.normNumber) else selMap[g.normNumber] = g } else vm.toggleExpand(g.normNumber) },
+                                    onInfo = { openGroupActions(g) },
+                                    loadCalls = { lim -> vm.callsOf(g.normNumber, lim) },
+                                    selecting = selActive, selected = g.normNumber in selMap,
+                                    onLong = { if (haptics) hf.performHapticFeedback(HapticFeedbackType.LongPress); selMap[g.normNumber] = g })
                             }
                         }
                     }
@@ -317,10 +344,33 @@ fun CallsScreen(
                 // floating jump arrows (up with new-calls counter, down)
                 val canUp by remember { derivedStateOf { groupState.firstVisibleItemIndex > 3 } }
                 val canDown by remember { derivedStateOf { groupState.canScrollForward } }
-                FloatFade(canUp, Modifier.align(Alignment.TopCenter).padding(top = 10.dp)) {
-                    com.mycalllog.app.ui.home.FloatArrow(R.drawable.ic_arrow_up, "إلى الأعلى", newCount, { scope.launch { groupState.animateScrollToItem(0) } })
+                Row(Modifier.align(Alignment.TopCenter).padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    FloatFade(canUp && !selActive, Modifier) {
+                        com.mycalllog.app.ui.home.FloatArrow(R.drawable.ic_arrow_up, "إلى الأعلى", newCount, {
+                            bookmarkIdx = groupState.firstVisibleItemIndex
+                            scope.launch { groupState.animateScrollToItem(0) }
+                        })
+                    }
+                    FloatFade(bookmarkIdx >= 0 && !selActive, Modifier) {
+                        com.mycalllog.app.ui.home.FloatArrow(R.drawable.ic_bookmark, "العودة إلى مكاني", 0, {
+                            val i = bookmarkIdx; bookmarkIdx = -1
+                            scope.launch { groupState.animateScrollToItem(i.coerceAtLeast(0)) }
+                        })
+                    }
                 }
-                FloatFade(canDown, Modifier.align(Alignment.BottomCenter).padding(bottom = 124.dp)) {
+                if (selActive) com.mycalllog.app.ui.home.FloatingActions(listOf(
+                    Triple("تصنيف", R.drawable.ic_tag) { tagMulti = true },
+                    Triple("Time Sheet", R.drawable.ic_file_text) {
+                        if (selMap.size == 1) onTimeSheet(selMap.keys.first()) else Actions.toast(ctx, "اختر رقماً واحداً لكشف الدوام")
+                    },
+                    Triple("تصدير", R.drawable.ic_file_output) {
+                        scope.launch {
+                            val ids = selMap.keys.toList().flatMap { n -> vm.callsOf(n, Int.MAX_VALUE).map { it.id } }
+                            AppState.pendingReport.value = ReportRequest(ReportScope.SELECTED, vm.currentFilter(), ids); onReport()
+                        }
+                    },
+                ), Modifier.align(Alignment.BottomCenter))
+                FloatFade(canDown && !selActive, Modifier.align(Alignment.BottomCenter).padding(bottom = 124.dp)) {
                     com.mycalllog.app.ui.home.FloatArrow(R.drawable.ic_arrow_down, "إلى آخر السجل", 0, { scope.launch { groupState.animateScrollToItem((groups.itemCount - 1).coerceAtLeast(0)) } })
                 }
             }
@@ -354,7 +404,9 @@ fun CallsScreen(
         }
     }
 
-    if (showFilters) FilterSheet(vm) { showFilters = false }
+    if (showFilters) FilterCard(vm) { showFilters = false }
+    if (showShield) ShieldCard(health, onHealth) { showShield = false }
+    if (tagMulti) TagDialog(vm, "تصنيف الأرقام المحددة", emptySet(), { id, add -> selMap.keys.toList().forEach { n -> vm.tagNumber(n, id, add) } }) { tagMulti = false; selMap.clear() }
     action?.let { t ->
         ActionSheet(t, onDismiss = { action = null }, onTimeSheet = { onTimeSheet(t.norm) },
             onStats = { statsFor = (t.name ?: Names.number(t.raw, t.norm)) to Filter(numbers = setOf(t.norm)) },

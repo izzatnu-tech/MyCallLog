@@ -214,6 +214,7 @@ fun AppRoot(deepLink: MutableStateFlow<String?>) {
     }
     BackHandler(enabled = route in listOf(Routes.DASH, Routes.STATS, Routes.SETTINGS)) { nav.goRoot(Routes.CALLS) }
 
+    val selecting by AppState.selecting.collectAsState()
     Box(Modifier.fillMaxSize().statusBarsPadding()) {
         Box(Modifier.fillMaxSize().imePadding().padding(bottom = if (route == Routes.CALLS) 0.dp else 104.dp)) {
             NavHost(nav, startDestination = Routes.CALLS,
@@ -247,7 +248,7 @@ fun AppRoot(deepLink: MutableStateFlow<String?>) {
                 composable(Routes.PREFS_LANG) { LanguageScreen { nav.popBackStack() } }
             }
         }
-        AnimatedVisibility(showBar, Modifier.align(Alignment.BottomCenter), enter = slideInVertically(tween(dur(Motion.NAV))) { it }, exit = slideOutVertically(tween(dur(Motion.NAV))) { it }) {
+        AnimatedVisibility(showBar && !selecting, Modifier.align(Alignment.BottomCenter), enter = slideInVertically(tween(dur(Motion.NAV))) { it }, exit = slideOutVertically(tween(dur(Motion.NAV))) { it }) {
             com.mycalllog.app.ui.home.FloatingTabBar(
                 tabs.map { Triple(it.label, it.icon, route == it.route) },
                 onClick = { i -> val t = tabs[i]; if (route == t.route) AppState.scrollTop.value = t.route else nav.goRoot(t.route) })

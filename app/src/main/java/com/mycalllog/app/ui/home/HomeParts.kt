@@ -6,6 +6,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -165,10 +167,12 @@ fun HomeDayLabel(label: String) {
 }
 
 /** One number-group row exactly like the design: avatar, name (count), sub line, time, (i), chevron + optional expanded panel. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HomeRow(
     g: GroupRow, name: String?, expanded: Boolean, isLast: Boolean,
     onToggle: () -> Unit, onInfo: () -> Unit, loadCalls: suspend (Int) -> List<CallRow>,
+    selecting: Boolean = false, selected: Boolean = false, onLong: () -> Unit = {},
 ) {
     val c = LocalMyLog.current
     val number = Names.ltr(Names.number(g.rawNumber, g.normNumber))
@@ -185,7 +189,15 @@ fun HomeRow(
 
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
         Box {
-            Row(Modifier.fillMaxWidth().clickable(onClick = onToggle).padding(vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (selected) c.gold.copy(alpha = 0.08f) else Color.Transparent)
+                .combinedClickable(onClick = onToggle, onLongClick = onLong).padding(vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (selecting) {
+                    Box(Modifier.size(24.dp).clip(CircleShape).background(if (selected) c.gold else Color.Transparent)
+                        .then(if (selected) Modifier else Modifier.border(1.8.dp, Color(0x4D3C3C43), CircleShape)), contentAlignment = Alignment.Center) {
+                        if (selected) LIcon(R.drawable.ic_check, Color.White, 14.dp)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                }
                 if (name == null) Box(Modifier.size(50.dp).clip(CircleShape).background(D.Avatars[1].first), contentAlignment = Alignment.Center) {
                     LIcon(R.drawable.ic_user_round, D.Avatars[1].second, 26.dp)
                 } else Box(Modifier.size(50.dp).clip(CircleShape).background(pal.first), contentAlignment = Alignment.Center) {
@@ -206,17 +218,19 @@ fun HomeRow(
                 }
                 Spacer(Modifier.width(12.dp))
                 Text(Fmt.time(g.lastDate), fontFamily = Plex, fontSize = 13.5.sp, color = c.secondary, maxLines = 1)
-                Spacer(Modifier.width(12.dp))
-                Box(Modifier.size(34.dp).clip(CircleShape).background(c.gold.copy(alpha = 0.10f)).clickable(onClick = onInfo), contentAlignment = Alignment.Center) {
-                    LIcon(R.drawable.ic_info, c.gold, 20.dp, "تفاصيل")
-                }
-                Box(Modifier.size(width = 26.dp, height = 34.dp).offset(x = 6.dp).clickable(onClick = onToggle), contentAlignment = Alignment.Center) {
-                    LIcon(R.drawable.ic_chevron_down, c.secondary, 20.dp, if (expanded) "طي" else "توسيع", Modifier.rotate(rot))
+                if (!selecting) {
+                    Spacer(Modifier.width(12.dp))
+                    Box(Modifier.size(34.dp).clip(CircleShape).background(c.gold.copy(alpha = 0.10f)).clickable(onClick = onInfo), contentAlignment = Alignment.Center) {
+                        LIcon(R.drawable.ic_info, c.gold, 20.dp, "تفاصيل")
+                    }
+                    Box(Modifier.size(width = 26.dp, height = 34.dp).offset(x = 6.dp).clickable(onClick = onToggle), contentAlignment = Alignment.Center) {
+                        LIcon(R.drawable.ic_chevron_down, c.secondary, 20.dp, if (expanded) "طي" else "توسيع", Modifier.rotate(rot))
+                    }
                 }
             }
             if (!isLast && !expanded) Box(Modifier.align(Alignment.BottomEnd).fillMaxWidth().padding(start = 0.dp, end = 62.dp).height(1.dp).background(D.Sep))
         }
-        if (expanded) HomePanel(g, loadCalls)
+        if (expanded && !selecting) HomePanel(g, loadCalls)
     }
 }
 
@@ -284,3 +298,50 @@ fun FloatArrow(icon: Int, desc: String, count: Int, onClick: () -> Unit, modifie
     }
 }
 
+
+
+@Composable
+fun HomeEmpty(icon: Int, tint: Color, title: String, sub: String, button: String?, onButton: () -> Unit, modifier: Modifier = Modifier) {
+    val c = LocalMyLog.current
+    Column(modifier.fillMaxWidth().padding(horizontal = 40.dp, vertical = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(96.dp).clip(CircleShape).background(tint.copy(alpha = 0.10f)), contentAlignment = Alignment.Center) { LIcon(icon, tint, 44.dp) }
+        Text(title, fontFamily = Plex, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = c.text, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 22.dp))
+        Text(sub, fontFamily = Plex, fontSize = 14.5.sp, color = c.secondary, textAlign = TextAlign.Center, lineHeight = 24.sp, modifier = Modifier.padding(top = 8.dp))
+        if (button != null) Box(Modifier.padding(top = 22.dp).height(46.dp).clip(RoundedCornerShape(23.dp)).background(c.gold).clickable(onClick = onButton).padding(horizontal = 28.dp), contentAlignment = Alignment.Center) {
+            Text(button, fontFamily = Plex, fontWeight = FontWeight.SemiBold, fontSize = 15.5.sp, color = Color.White)
+        }
+    }
+}
+
+@Composable
+fun SelectionHeader(count: Int, duration: Long, onCancel: () -> Unit, onSelectAll: () -> Unit) {
+    val c = LocalMyLog.current
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.height(42.dp).glass(RoundedCornerShape(21.dp)).clickable(onClick = onCancel).padding(horizontal = 18.dp), contentAlignment = Alignment.Center) {
+            Text("إلغاء", fontFamily = Plex, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = c.text)
+        }
+        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("$count محددة", fontFamily = Plex, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = c.text)
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Text(Fmt.hms(duration), fontFamily = Inter, fontSize = 12.5.sp, color = c.secondary)
+            }
+        }
+        Box(Modifier.height(42.dp).glass(RoundedCornerShape(21.dp)).clickable(onClick = onSelectAll).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
+            Text("تحديد الكل", fontFamily = Plex, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = c.gold)
+        }
+    }
+}
+
+@Composable
+fun FloatingActions(items: List<Triple<String, Int, () -> Unit>>, modifier: Modifier = Modifier) {
+    val c = LocalMyLog.current
+    Row(modifier.navigationBarsPadding().padding(start = 22.dp, end = 22.dp, bottom = 14.dp).fillMaxWidth().height(68.dp).glass(RoundedCornerShape(34.dp), 14).padding(7.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        items.forEach { (label, icon, click) ->
+            Column(Modifier.weight(1f).height(54.dp).clip(RoundedCornerShape(27.dp)).clickable(onClick = click), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                LIcon(icon, c.text, 24.dp)
+                Text(label, fontFamily = Plex, fontWeight = FontWeight.SemiBold, fontSize = 10.5.sp, color = c.text, modifier = Modifier.padding(top = 3.dp))
+            }
+        }
+    }
+}
