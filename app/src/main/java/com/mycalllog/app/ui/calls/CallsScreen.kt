@@ -213,49 +213,28 @@ fun CallsScreen(
                 }
             }
         } else {
-            AnimatedVisibility(logoVisible, enter = expandVertically(tween(dur(Motion.NAV))) + fadeIn(), exit = shrinkVertically(tween(dur(Motion.NAV))) + fadeOut()) {
-                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
-                Row(Modifier.fillMaxWidth().height(56.dp).padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.clip(RoundedCornerShape(6.dp)).background(androidx.compose.ui.graphics.Color.White).padding(3.dp)) {
-                        Image(painterResource(R.drawable.logo_mark), "MyLog", Modifier.size(28.dp, 21.dp))
+            val shieldRes = when (health) { HealthState.OK -> R.drawable.ic_shield_check; HealthState.WARN -> R.drawable.ic_shield_alert; HealthState.STOPPED -> R.drawable.ic_shield_x }
+            val shieldCol = when (health) { HealthState.OK -> com.mycalllog.app.ui.home.D.Shield; HealthState.WARN -> com.mycalllog.app.ui.home.D.Amber; HealthState.STOPPED -> com.mycalllog.app.ui.home.D.Red }
+            com.mycalllog.app.ui.home.HomeHeader(shieldRes, shieldCol, onHealth) {
+                com.mycalllog.app.ui.home.GlassCircleButton(R.drawable.ic_ellipsis_vertical, "المزيد") { menu = true }
+                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl) {
+                    DropdownMenu(menu, { menu = false }) {
+                        DropdownMenuItem({ Text("الفرز") }, { sortDialog = true; menu = false }, leadingIcon = { LIcon(R.drawable.ic_arrow_down_up, size = 18.dp) })
+                        DropdownMenuItem({ Text("الفلاتر المحفوظة") }, { savedDialog = true; menu = false }, leadingIcon = { LIcon(R.drawable.ic_bookmark, size = 18.dp) })
+                        DropdownMenuItem({ Text("تصدير") }, {
+                            AppState.pendingReport.value = ReportRequest(if (vm.currentFilter().isDefault && query.isBlank()) ReportScope.ALL else ReportScope.FILTER, vm.currentFilter())
+                            menu = false; onReport()
+                        }, leadingIcon = { LIcon(R.drawable.ic_file_output, size = 18.dp) })
+                        DropdownMenuItem({ Text("استيراد") }, { menu = false; onImport() }, leadingIcon = { LIcon(R.drawable.ic_file_input, size = 18.dp) })
+                        DropdownMenuItem({ Text("كثافة العرض: ${density.ar}") }, { menu = false; onSettingsDensity() }, leadingIcon = { LIcon(R.drawable.ic_rows_3, size = 18.dp) })
+                        DropdownMenuItem({ Text("التحقق من اكتمال السجل") }, { vm.checkNow(); menu = false; Actions.toast(ctx, "بدأ الفحص الشامل") }, leadingIcon = { LIcon(R.drawable.ic_refresh_cw, size = 18.dp) })
                     }
-                    Spacer(Modifier.width(10.dp))
-                    Text("My", style = TypeScale.title.copy(fontFamily = com.mycalllog.app.ui.theme.Inter), color = c.text)
-                    Text("log", style = TypeScale.title.copy(fontFamily = com.mycalllog.app.ui.theme.Inter), color = c.gold, modifier = Modifier.weight(1f))
-                    MyLogStatusIndicator(health, onClick = onHealth)
-                    Box {
-                        IconBtn(R.drawable.ic_ellipsis_vertical, "المزيد") { menu = true }
-                        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl) {
-                        DropdownMenu(menu, { menu = false }) {
-                            DropdownMenuItem({ Text("الفرز") }, { sortDialog = true; menu = false }, leadingIcon = { LIcon(R.drawable.ic_arrow_down_up, size = 18.dp) })
-                            DropdownMenuItem({ Text("الفلاتر المحفوظة") }, { savedDialog = true; menu = false }, leadingIcon = { LIcon(R.drawable.ic_bookmark, size = 18.dp) })
-                            DropdownMenuItem({ Text("تصدير") }, {
-                                AppState.pendingReport.value = ReportRequest(if (vm.currentFilter().isDefault && query.isBlank()) ReportScope.ALL else ReportScope.FILTER, vm.currentFilter())
-                                menu = false; onReport()
-                            }, leadingIcon = { LIcon(R.drawable.ic_file_output, size = 18.dp) })
-                            DropdownMenuItem({ Text("استيراد") }, { menu = false; onImport() }, leadingIcon = { LIcon(R.drawable.ic_file_input, size = 18.dp) })
-                            DropdownMenuItem({ Text("كثافة العرض: ${density.ar}") }, { menu = false; onSettingsDensity() }, leadingIcon = { LIcon(R.drawable.ic_rows_3, size = 18.dp) })
-                            DropdownMenuItem({ Text("التحقق من اكتمال السجل") }, { vm.checkNow(); menu = false; Actions.toast(ctx, "بدأ الفحص الشامل") }, leadingIcon = { LIcon(R.drawable.ic_refresh_cw, size = 18.dp) })
-                        }
-                        }
-                    }
-                }
                 }
             }
         }
 
         // ---------- search + filter ----------
-        Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            MyLogSearchBar(query, { vm.query.value = it }, "بحث بالاسم أو الرقم", Modifier.weight(1f).clip(RoundedCornerShape(24.dp)))
-            Spacer(Modifier.width(8.dp))
-            Box(Modifier.size(48.dp).clip(CircleShape).background(if (filter.activeCount() > 0) c.gold.copy(alpha = 0.14f) else c.surface)
-                .clickable { showFilters = true }, contentAlignment = Alignment.Center) {
-                LIcon(R.drawable.ic_sliders_horizontal, if (filter.activeCount() > 0) c.gold else c.text, 22.dp, "التصفية")
-                if (filter.activeCount() > 0) Box(Modifier.align(Alignment.TopEnd).padding(2.dp).size(20.dp).clip(CircleShape).background(c.gold), contentAlignment = Alignment.Center) {
-                    Text("${filter.activeCount()}", style = TypeScale.nav, color = androidx.compose.ui.graphics.Color.White)
-                }
-            }
-        }
+        com.mycalllog.app.ui.home.HomeSearchRow(query, { vm.query.value = it }, filter.activeCount()) { showFilters = true }
         // active filters as removable chips
         val active = activeChips(filter)
         if (active.isNotEmpty() || filter.types.isNotEmpty()) {
@@ -266,17 +245,8 @@ fun CallsScreen(
             }
         } else Spacer(Modifier.height(8.dp))
         // ---------- totals ----------
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Column(Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).background(c.surface).padding(vertical = 14.dp, horizontal = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("مجموع المكالمات", style = TypeScale.small, color = c.secondary, maxLines = 1)
-                Text("${totals.count}", style = TypeScale.kpi.copy(fontSize = 28.sp), color = c.text, maxLines = 1)
-            }
-            Column(Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).background(c.surface).padding(vertical = 14.dp, horizontal = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("إجمالي مدة المكالمات", style = TypeScale.small, color = c.secondary, maxLines = 1)
-                Text(Fmt.hms(totals.duration), style = TypeScale.kpi.copy(fontSize = 28.sp), color = c.gold, maxLines = 1)
-            }
-        }
-        Spacer(Modifier.height(4.dp))
+        com.mycalllog.app.ui.home.TotalsCards(totals.count, totals.duration)
+        Spacer(Modifier.height(2.dp))
 
         // ---------- list ----------
         Box(Modifier.weight(1f).fillMaxWidth().nestedScroll(nested)) {
@@ -326,20 +296,20 @@ fun CallsScreen(
             } else {
                 if (groups.itemCount == 0 && groups.loadState.refresh !is LoadState.Loading)
                     MyLogEmptyState(R.drawable.ic_filter_x, if (archived == 0) "لا توجد مكالمات مؤرشفة بعد" else "لا نتائج مطابقة")
-                LazyColumn(state = groupState, modifier = Modifier.fillMaxSize()) {
+                LazyColumn(state = groupState, modifier = Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 130.dp)) {
                     items(groups.itemCount, key = groups.itemKey { it.normNumber }) { i ->
                         val g = groups[i] ?: return@items
                         val t = ActionTarget(null, g.normNumber, g.rawNumber, Names.group(g, contactsAllowed))
                         val prev = if (i > 0) groups.peek(i - 1) else null
-                        if (groupSort == GroupSort.LAST.name && (prev == null || Fmt.dayKey(prev.lastDate) != Fmt.dayKey(g.lastDate)))
-                            DayHeader(Fmt.dayHeader(g.lastDate), null, null)
+                        val next = if (i + 1 < groups.itemCount) groups.peek(i + 1) else null
+                        val newDay = prev == null || Fmt.dayKey(prev.lastDate) != Fmt.dayKey(g.lastDate)
+                        val lastOfDay = next == null || Fmt.dayKey(next.lastDate) != Fmt.dayKey(g.lastDate)
+                        if (groupSort == GroupSort.LAST.name && newDay) com.mycalllog.app.ui.home.HomeDayLabel(Fmt.dayHeader(g.lastDate))
                         Swipeable(swipeR, swipeL, true, haptics, { a -> doSwipe(a, t) }) {
                             Column(Modifier.background(c.background)) {
-                                GroupRowView(g, density, query, contactsAllowed, g.normNumber in expanded,
-                                    onToggle = { vm.toggleExpand(g.normNumber) }, onLong = { openGroupActions(g) },
-                                    onCall = { Actions.dial(ctx, g.rawNumber) }, loadCalls = { lim -> vm.callsOf(g.normNumber, lim) },
-                                    tags = tags, onCallLong = { r -> openActions(r) })
-                                Divider()
+                                com.mycalllog.app.ui.home.HomeRow(g, Names.group(g, contactsAllowed), g.normNumber in expanded, lastOfDay,
+                                    onToggle = { vm.toggleExpand(g.normNumber) }, onInfo = { openGroupActions(g) },
+                                    loadCalls = { lim -> vm.callsOf(g.normNumber, lim) })
                             }
                         }
                     }
@@ -348,17 +318,10 @@ fun CallsScreen(
                 val canUp by remember { derivedStateOf { groupState.firstVisibleItemIndex > 3 } }
                 val canDown by remember { derivedStateOf { groupState.canScrollForward } }
                 FloatFade(canUp, Modifier.align(Alignment.TopCenter).padding(top = 10.dp)) {
-                    Row(Modifier.height(44.dp).clip(RoundedCornerShape(22.dp)).background(c.surface.copy(alpha = 0.92f))
-                        .clickable { scope.launch { groupState.animateScrollToItem(0) } }.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        LIcon(R.drawable.ic_arrow_up, c.text, 22.dp, "إلى الأعلى")
-                        if (newCount > 0) { Spacer(Modifier.width(8.dp)); Text("$newCount", style = TypeScale.kpi.copy(fontSize = 17.sp), color = c.gold) }
-                    }
+                    com.mycalllog.app.ui.home.FloatArrow(R.drawable.ic_arrow_up, "إلى الأعلى", newCount, { scope.launch { groupState.animateScrollToItem(0) } })
                 }
-                FloatFade(canDown, Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp)) {
-                    Box(Modifier.size(44.dp).clip(CircleShape).background(c.surface.copy(alpha = 0.92f))
-                        .clickable { scope.launch { groupState.animateScrollToItem((groups.itemCount - 1).coerceAtLeast(0)) } }, contentAlignment = Alignment.Center) {
-                        LIcon(R.drawable.ic_arrow_down, c.text, 22.dp, "إلى آخر السجل")
-                    }
+                FloatFade(canDown, Modifier.align(Alignment.BottomCenter).padding(bottom = 124.dp)) {
+                    com.mycalllog.app.ui.home.FloatArrow(R.drawable.ic_arrow_down, "إلى آخر السجل", 0, { scope.launch { groupState.animateScrollToItem((groups.itemCount - 1).coerceAtLeast(0)) } })
                 }
             }
         }
