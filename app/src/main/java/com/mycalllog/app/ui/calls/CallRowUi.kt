@@ -111,7 +111,14 @@ fun Swipeable(right: SwipeAction, left: SwipeAction, enabled: Boolean, haptics: 
             androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
                 Box(Modifier.matchParentSize().background(col.copy(alpha = 0.10f + 0.12f * prog)).padding(horizontal = 24.dp),
                     contentAlignment = if (off.value > 0) Alignment.CenterStart else Alignment.CenterEnd) {
-                    LIcon(swipeIcon(a), col.copy(alpha = 0.4f + 0.6f * prog), 24.dp, a.ar)
+                    val tint = col.copy(alpha = 0.4f + 0.6f * prog)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (off.value > 0) {
+                            LIcon(swipeIcon(a), tint, 24.dp, a.ar); Spacer(Modifier.width(8.dp)); Text(a.ar, style = TypeScale.label, color = tint)
+                        } else {
+                            Text(a.ar, style = TypeScale.label, color = tint); Spacer(Modifier.width(8.dp)); LIcon(swipeIcon(a), tint, 24.dp, a.ar)
+                        }
+                    }
                 }
             }
         }
@@ -137,7 +144,7 @@ fun CallRowView(
     val c = LocalMyLog.current
     val g = TypeGroup.of(r.type)
     val name = Names.row(r, contactsAllowed)
-    val number = Names.number(r.rawNumber, r.normNumber)
+    val number = Names.ltr(Names.number(r.rawNumber, r.normNumber))
     val bg by animateColorAsState(when { selected -> c.gold.copy(alpha = 0.14f); focused -> c.surface; else -> c.background }, tween(dur(Motion.SELECT)), label = "row")
     Row(
         Modifier.fillMaxWidth().heightIn(min = density.rowDp.dp).background(bg)
@@ -188,7 +195,7 @@ fun GroupRowView(
 ) {
     val c = LocalMyLog.current
     val name = Names.group(g, contactsAllowed)
-    val number = Names.number(g.rawNumber, g.normNumber)
+    val number = Names.ltr(Names.number(g.rawNumber, g.normNumber))
     val rot by animateFloatAsState(if (expanded) 180f else 0f, tween(dur(Motion.EXPAND)), label = "arrow")
     Column(Modifier.fillMaxWidth()) {
         Row(
@@ -200,14 +207,17 @@ fun GroupRowView(
             Avatar(g.photoUri, name, density.photoDp.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Highlighted(name ?: number, query, TypeScale.name, c.text)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Highlighted(name ?: number, query, TypeScale.name, c.text, Modifier.weight(1f, fill = false))
+                    Text("  (${g.cnt})", style = TypeScale.number, color = c.secondary, maxLines = 1)
+                }
                 if (name != null) Highlighted(number, query, TypeScale.number, c.secondary)
-                Text("آخر مكالمة ${Fmt.dateTime(g.lastDate)}", style = TypeScale.date, color = c.secondary, maxLines = 1)
+                Text(Fmt.time(g.lastDate), style = TypeScale.date, color = c.secondary, maxLines = 1)
             }
             Spacer(Modifier.width(10.dp))
             Column(horizontalAlignment = Alignment.End) {
                 Text(Fmt.hms(g.total), style = TypeScale.duration, color = c.text)
-                Text("${g.cnt} مكالمة" + if (g.unknownDur > 0) " · ناقص" else "", style = TypeScale.date, color = c.secondary)
+                if (g.unknownDur > 0) Text("ناقص ${g.unknownDur}", style = TypeScale.date, color = c.secondary)
             }
             Box(Modifier.size(48.dp).combinedClickable(onClick = onToggle), contentAlignment = Alignment.Center) {
                 LIcon(R.drawable.ic_chevron_down, c.secondary, 20.dp, if (expanded) "طي" else "توسيع", Modifier.rotate(rot))

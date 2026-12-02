@@ -199,7 +199,7 @@ fun AppRoot(deepLink: MutableStateFlow<String?>) {
         deepLink.value = null
     }
     val tabs = listOf(
-        Tab(Routes.CALLS, "المكالمات", R.drawable.ic_phone), Tab(Routes.DASH, "لوحة المعلومات", R.drawable.ic_layout_dashboard),
+        Tab(Routes.CALLS, "الرئيسية", R.drawable.ic_phone),
         Tab(Routes.STATS, "الإحصائيات", R.drawable.ic_chart_stats), Tab(Routes.SETTINGS, "الإعدادات", R.drawable.ic_settings),
     )
     val showBar = route in Routes.ROOTS && !(route == Routes.CALLS && sel.active)
@@ -221,7 +221,7 @@ fun AppRoot(deepLink: MutableStateFlow<String?>) {
                 composable(Routes.CALLS) {
                     CallsScreen(callsVm, health, onHealth = { nav.navigate(Routes.HEALTH) },
                         onTimeSheet = { nav.navigate(Routes.timesheet(it)) }, onReport = { nav.navigate(Routes.REPORT) },
-                        onSettingsDensity = { nav.navigate(Routes.APPEARANCE) })
+                        onSettingsDensity = { nav.navigate(Routes.APPEARANCE) }, onImport = { nav.navigate(Routes.IMPORT) })
                 }
                 composable(Routes.DASH) { DashboardScreen(health, nav) }
                 composable(Routes.STATS) { StatsScreen(nav, callsVm) }

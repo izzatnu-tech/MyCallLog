@@ -52,6 +52,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.shape.CircleShape
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
@@ -91,13 +93,13 @@ import kotlinx.coroutines.launch
 @Composable
 fun CallsScreen(
     vm: CallsViewModel, health: HealthState, onHealth: () -> Unit, onTimeSheet: (String) -> Unit,
-    onReport: () -> Unit, onSettingsDensity: () -> Unit,
+    onReport: () -> Unit, onSettingsDensity: () -> Unit, onImport: () -> Unit = {},
 ) {
     val c = LocalMyLog.current
     val ctx = LocalContext.current
     val hf = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
-    val grouped by vm.prefs.grouped.collectAsState()
+    val grouped = true
     val density by vm.prefs.density.collectAsState()
     val haptics by vm.prefs.haptics.collectAsState()
     val swipeR by vm.prefs.swipeRight.collectAsState()
@@ -145,7 +147,7 @@ fun CallsScreen(
         if (pendingAction != null) AppState.callsAction.value = null
     }
     val external by AppState.filterForCalls.collectAsState()
-    LaunchedEffect(external) { external?.let { vm.setFilter(it); vm.setGrouped(false); AppState.filterForCalls.value = null } }
+    LaunchedEffect(external) { external?.let { vm.setFilter(it); AppState.filterForCalls.value = null } }
 
     val top by AppState.scrollTop.collectAsState()
     LaunchedEffect(top) {
@@ -164,7 +166,7 @@ fun CallsScreen(
     }
 
     // "new calls" indicator while browsing older entries
-    val away by remember { derivedStateOf { listState.firstVisibleItemIndex > 4 } }
+    val away by remember { derivedStateOf { groupState.firstVisibleItemIndex > 3 } }
     LaunchedEffect(away) { anchorCount = if (away) archived else -1 }
     val newCount = if (away && anchorCount >= 0) archived - anchorCount else 0
 
@@ -212,65 +214,69 @@ fun CallsScreen(
             }
         } else {
             AnimatedVisibility(logoVisible, enter = expandVertically(tween(dur(Motion.NAV))) + fadeIn(), exit = shrinkVertically(tween(dur(Motion.NAV))) + fadeOut()) {
-                Row(Modifier.fillMaxWidth().height(56.dp).padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+                Row(Modifier.fillMaxWidth().height(56.dp).padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.clip(RoundedCornerShape(6.dp)).background(androidx.compose.ui.graphics.Color.White).padding(3.dp)) {
                         Image(painterResource(R.drawable.logo_mark), "MyLog", Modifier.size(28.dp, 21.dp))
                     }
                     Spacer(Modifier.width(10.dp))
-                    Text("MyLog", style = TypeScale.title.copy(fontFamily = com.mycalllog.app.ui.theme.Inter), color = c.text, modifier = Modifier.weight(1f))
+                    Text("My", style = TypeScale.title.copy(fontFamily = com.mycalllog.app.ui.theme.Inter), color = c.text)
+                    Text("log", style = TypeScale.title.copy(fontFamily = com.mycalllog.app.ui.theme.Inter), color = c.gold, modifier = Modifier.weight(1f))
                     MyLogStatusIndicator(health, onClick = onHealth)
                     Box {
                         IconBtn(R.drawable.ic_ellipsis_vertical, "المزيد") { menu = true }
+                        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl) {
                         DropdownMenu(menu, { menu = false }) {
                             DropdownMenuItem({ Text("الفرز") }, { sortDialog = true; menu = false }, leadingIcon = { LIcon(R.drawable.ic_arrow_down_up, size = 18.dp) })
                             DropdownMenuItem({ Text("الفلاتر المحفوظة") }, { savedDialog = true; menu = false }, leadingIcon = { LIcon(R.drawable.ic_bookmark, size = 18.dp) })
-                            DropdownMenuItem({ Text("تحديد") }, { vm.startSelection(); menu = false }, leadingIcon = { LIcon(R.drawable.ic_list_checks, size = 18.dp) })
                             DropdownMenuItem({ Text("تصدير") }, {
                                 AppState.pendingReport.value = ReportRequest(if (vm.currentFilter().isDefault && query.isBlank()) ReportScope.ALL else ReportScope.FILTER, vm.currentFilter())
                                 menu = false; onReport()
                             }, leadingIcon = { LIcon(R.drawable.ic_file_output, size = 18.dp) })
+                            DropdownMenuItem({ Text("استيراد") }, { menu = false; onImport() }, leadingIcon = { LIcon(R.drawable.ic_file_input, size = 18.dp) })
                             DropdownMenuItem({ Text("كثافة العرض: ${density.ar}") }, { menu = false; onSettingsDensity() }, leadingIcon = { LIcon(R.drawable.ic_rows_3, size = 18.dp) })
                             DropdownMenuItem({ Text("التحقق من اكتمال السجل") }, { vm.checkNow(); menu = false; Actions.toast(ctx, "بدأ الفحص الشامل") }, leadingIcon = { LIcon(R.drawable.ic_refresh_cw, size = 18.dp) })
                         }
+                        }
                     }
+                }
                 }
             }
         }
 
-        // ---------- search, mode, chips ----------
+        // ---------- search + filter ----------
         Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            MyLogSearchBar(query, { vm.query.value = it }, "ابحث بالاسم أو الرقم أو التصنيف", Modifier.weight(1f))
+            MyLogSearchBar(query, { vm.query.value = it }, "بحث بالاسم أو الرقم", Modifier.weight(1f).clip(RoundedCornerShape(24.dp)))
             Spacer(Modifier.width(8.dp))
-            Box(Modifier.size(48.dp).clip(RoundedCornerShape(8.dp)).background(if (filter.activeCount() > 0) c.gold.copy(alpha = 0.14f) else c.surface)
+            Box(Modifier.size(48.dp).clip(CircleShape).background(if (filter.activeCount() > 0) c.gold.copy(alpha = 0.14f) else c.surface)
                 .clickable { showFilters = true }, contentAlignment = Alignment.Center) {
-                LIcon(R.drawable.ic_sliders_horizontal, if (filter.activeCount() > 0) c.gold else c.text, 20.dp, "الفلاتر")
-                if (filter.activeCount() > 0) Text("${filter.activeCount()}", style = TypeScale.nav, color = c.gold, modifier = Modifier.align(Alignment.TopEnd).padding(4.dp))
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        Segmented(listOf("كامل", "مجمّع"), if (grouped) 1 else 0, Modifier.fillMaxWidth().padding(horizontal = 16.dp)) { vm.setGrouped(it == 1) }
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MyLogFilterChip("الكل", filter.types.isEmpty()) { vm.setFilter(filter.copy(types = emptySet())) }
-            listOf(TypeGroup.IN, TypeGroup.OUT, TypeGroup.MISSED, TypeGroup.REJECTED, TypeGroup.BLOCKED).forEach { t ->
-                MyLogFilterChip(t.ar, t in filter.types, typeIcon(t), c.type(t)) {
-                    vm.setFilter(filter.copy(types = if (t in filter.types) filter.types - t else filter.types + t))
+                LIcon(R.drawable.ic_sliders_horizontal, if (filter.activeCount() > 0) c.gold else c.text, 22.dp, "التصفية")
+                if (filter.activeCount() > 0) Box(Modifier.align(Alignment.TopEnd).padding(2.dp).size(20.dp).clip(CircleShape).background(c.gold), contentAlignment = Alignment.Center) {
+                    Text("${filter.activeCount()}", style = TypeScale.nav, color = androidx.compose.ui.graphics.Color.White)
                 }
             }
         }
-        // active (non-type) filters as removable chips + result count
+        // active filters as removable chips
         val active = activeChips(filter)
-        if (active.isNotEmpty()) {
-            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (active.isNotEmpty() || filter.types.isNotEmpty()) {
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                filter.types.forEach { t -> MyLogFilterChip(t.ar, true, typeIcon(t), c.type(t), removable = true) { vm.setFilter(filter.copy(types = filter.types - t)) } }
                 active.forEach { (label, remove) -> MyLogFilterChip(label, true, removable = true) { vm.setFilter(remove(filter)) } }
-                Text("إعادة ضبط", style = TypeScale.label, color = c.gold, modifier = Modifier.clickable { vm.resetFilters() }.padding(8.dp))
+                Text("مسح الكل", style = TypeScale.label, color = c.error, modifier = Modifier.clickable { vm.resetFilters() }.padding(8.dp))
+            }
+        } else Spacer(Modifier.height(8.dp))
+        // ---------- totals ----------
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).background(c.surface).padding(vertical = 14.dp, horizontal = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("مجموع المكالمات", style = TypeScale.small, color = c.secondary, maxLines = 1)
+                Text("${totals.count}", style = TypeScale.kpi.copy(fontSize = 28.sp), color = c.text, maxLines = 1)
+            }
+            Column(Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).background(c.surface).padding(vertical = 14.dp, horizontal = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("إجمالي مدة المكالمات", style = TypeScale.small, color = c.secondary, maxLines = 1)
+                Text(Fmt.hms(totals.duration), style = TypeScale.kpi.copy(fontSize = 28.sp), color = c.gold, maxLines = 1)
             }
         }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-            Text(if (grouped) "$groupCount رقم · ${totals.count} مكالمة" else "${totals.count} مكالمة",
-                style = TypeScale.date, color = c.secondary, modifier = Modifier.weight(1f))
-            Text("المدة " + Fmt.hms(totals.duration) + if (totals.unknown > 0) " (ناقص ${totals.unknown})" else "", style = TypeScale.date, color = c.secondary)
-        }
-        Divider()
+        Spacer(Modifier.height(4.dp))
 
         // ---------- list ----------
         Box(Modifier.weight(1f).fillMaxWidth().nestedScroll(nested)) {
@@ -324,6 +330,9 @@ fun CallsScreen(
                     items(groups.itemCount, key = groups.itemKey { it.normNumber }) { i ->
                         val g = groups[i] ?: return@items
                         val t = ActionTarget(null, g.normNumber, g.rawNumber, Names.group(g, contactsAllowed))
+                        val prev = if (i > 0) groups.peek(i - 1) else null
+                        if (groupSort == GroupSort.LAST.name && (prev == null || Fmt.dayKey(prev.lastDate) != Fmt.dayKey(g.lastDate)))
+                            DayHeader(Fmt.dayHeader(g.lastDate), null, null)
                         Swipeable(swipeR, swipeL, true, haptics, { a -> doSwipe(a, t) }) {
                             Column(Modifier.background(c.background)) {
                                 GroupRowView(g, density, query, contactsAllowed, g.normNumber in expanded,
@@ -333,6 +342,22 @@ fun CallsScreen(
                                 Divider()
                             }
                         }
+                    }
+                }
+                // floating jump arrows (up with new-calls counter, down)
+                val canUp by remember { derivedStateOf { groupState.firstVisibleItemIndex > 3 } }
+                val canDown by remember { derivedStateOf { groupState.canScrollForward } }
+                AnimatedVisibility(canUp, Modifier.align(Alignment.TopCenter).padding(top = 10.dp), enter = fadeIn(), exit = fadeOut()) {
+                    Row(Modifier.height(44.dp).clip(RoundedCornerShape(22.dp)).background(c.surface.copy(alpha = 0.92f))
+                        .clickable { scope.launch { groupState.animateScrollToItem(0) } }.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        LIcon(R.drawable.ic_arrow_up, c.text, 22.dp, "إلى الأعلى")
+                        if (newCount > 0) { Spacer(Modifier.width(8.dp)); Text("$newCount", style = TypeScale.kpi.copy(fontSize = 17.sp), color = c.gold) }
+                    }
+                }
+                AnimatedVisibility(canDown, Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp), enter = fadeIn(), exit = fadeOut()) {
+                    Box(Modifier.size(44.dp).clip(CircleShape).background(c.surface.copy(alpha = 0.92f))
+                        .clickable { scope.launch { groupState.animateScrollToItem((groups.itemCount - 1).coerceAtLeast(0)) } }, contentAlignment = Alignment.Center) {
+                        LIcon(R.drawable.ic_arrow_down, c.text, 22.dp, "إلى آخر السجل")
                     }
                 }
             }

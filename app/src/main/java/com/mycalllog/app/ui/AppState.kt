@@ -51,6 +51,9 @@ object Names {
     fun row(r: CallRow, contactsAllowed: Boolean) = current(r.contactName, r.lastName, contactsAllowed)
     fun group(g: GroupRow, contactsAllowed: Boolean) = current(g.contactName, g.lastName, contactsAllowed)
 
+    /** Isolates a number so a leading "+" stays on the left inside RTL text. */
+    fun ltr(s: String) = "\u2066" + s + "\u2069"
+
     fun number(raw: String, norm: String) = when {
         norm == "unknown" -> "رقم مخفي"
         raw.isNotBlank() -> raw
