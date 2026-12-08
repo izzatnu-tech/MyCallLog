@@ -253,7 +253,7 @@ fun AppRoot(deepLink: MutableStateFlow<String?>) {
                 composable(Routes.PREFS_LANG) { LanguageScreen { nav.popBackStack() } }
             }
         }
-        AnimatedVisibility(showBar && isHome && !selecting, Modifier.align(Alignment.BottomCenter), enter = slideInVertically(tween(dur(Motion.NAV))) { it }, exit = slideOutVertically(tween(dur(Motion.NAV))) { it }) {
+        if (showBar && isHome && !selecting) Box(Modifier.align(Alignment.BottomCenter)) {
             androidx.compose.runtime.CompositionLocalProvider(
                 LocalMyLog provides (if (c.isDark) c else com.mycalllog.app.ui.theme.HomeDesignColors)) {
                 com.mycalllog.app.ui.home.FloatingTabBar(
