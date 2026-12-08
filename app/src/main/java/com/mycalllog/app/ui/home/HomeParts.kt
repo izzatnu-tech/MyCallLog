@@ -326,7 +326,7 @@ fun SelectionHeader(count: Int, duration: Long, onCancel: () -> Unit, onSelectAl
             Text("إلغاء", fontFamily = Plex, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = c.text)
         }
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("$count محددة", fontFamily = Plex, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = c.text)
+            Text(when (count) { 1 -> "مكالمة واحدة محددة"; 2 -> "مكالمتان محددتان"; in 3..10 -> "$count مكالمات محددة"; else -> "$count مكالمة محددة" }, fontFamily = Plex, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = c.text)
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Text(Fmt.hms(duration), fontFamily = Inter, fontSize = 12.5.sp, color = c.secondary)
             }

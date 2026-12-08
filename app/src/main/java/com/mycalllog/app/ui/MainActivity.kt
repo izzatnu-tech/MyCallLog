@@ -215,14 +215,19 @@ fun AppRoot(deepLink: MutableStateFlow<String?>) {
     BackHandler(enabled = route in listOf(Routes.DASH, Routes.STATS, Routes.SETTINGS)) { nav.goRoot(Routes.CALLS) }
 
     val selecting by AppState.selecting.collectAsState()
-    Box(Modifier.fillMaxSize().statusBarsPadding()) {
-        Box(Modifier.fillMaxSize().imePadding().padding(bottom = if (route == Routes.CALLS) 0.dp else 104.dp)) {
+    val isHome = route == Routes.CALLS
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+      Box(Modifier.weight(1f)) {
+        Box(Modifier.fillMaxSize().imePadding()) {
             NavHost(nav, startDestination = Routes.CALLS,
                 enterTransition = { fadeIn(tween(Motion.NAV)) }, exitTransition = { fadeOut(tween(Motion.NAV)) }) {
                 composable(Routes.CALLS) {
+                  androidx.compose.runtime.CompositionLocalProvider(
+                    LocalMyLog provides (if (c.isDark) c else com.mycalllog.app.ui.theme.HomeDesignColors)) {
                     CallsScreen(callsVm, health, onHealth = { nav.navigate(Routes.HEALTH) },
                         onTimeSheet = { nav.navigate(Routes.timesheet(it)) }, onReport = { nav.navigate(Routes.REPORT) },
                         onSettingsDensity = { nav.navigate(Routes.APPEARANCE) }, onImport = { nav.navigate(Routes.IMPORT) })
+                  }
                 }
                 composable(Routes.DASH) { DashboardScreen(health, nav) }
                 composable(Routes.STATS) { StatsScreen(nav, callsVm) }
@@ -248,11 +253,28 @@ fun AppRoot(deepLink: MutableStateFlow<String?>) {
                 composable(Routes.PREFS_LANG) { LanguageScreen { nav.popBackStack() } }
             }
         }
-        AnimatedVisibility(showBar && !selecting, Modifier.align(Alignment.BottomCenter), enter = slideInVertically(tween(dur(Motion.NAV))) { it }, exit = slideOutVertically(tween(dur(Motion.NAV))) { it }) {
-            com.mycalllog.app.ui.home.FloatingTabBar(
-                tabs.map { Triple(it.label, it.icon, route == it.route) },
-                onClick = { i -> val t = tabs[i]; if (route == t.route) AppState.scrollTop.value = t.route else nav.goRoot(t.route) })
+        AnimatedVisibility(showBar && isHome && !selecting, Modifier.align(Alignment.BottomCenter), enter = slideInVertically(tween(dur(Motion.NAV))) { it }, exit = slideOutVertically(tween(dur(Motion.NAV))) { it }) {
+            androidx.compose.runtime.CompositionLocalProvider(
+                LocalMyLog provides (if (c.isDark) c else com.mycalllog.app.ui.theme.HomeDesignColors)) {
+                com.mycalllog.app.ui.home.FloatingTabBar(
+                    tabs.map { Triple(it.label, it.icon, route == it.route) },
+                    onClick = { i -> val t = tabs[i]; if (route == t.route) AppState.scrollTop.value = t.route else nav.goRoot(t.route) })
+            }
         }
+      }
+        AnimatedVisibility(showBar && !isHome, enter = slideInVertically(tween(dur(Motion.NAV))) { it }, exit = slideOutVertically(tween(dur(Motion.NAV))) { it }) {
+            NavigationBar(containerColor = c.background, tonalElevation = 0.dp) {
+                tabs.forEach { t ->
+                    val selected = route == t.route
+                    NavigationBarItem(selected = selected, onClick = {
+                        if (selected) AppState.scrollTop.value = t.route else nav.goRoot(t.route)
+                    }, icon = { LIcon(t.icon, if (selected) c.gold else c.secondary, 24.dp) },
+                        label = { Text(t.label, style = TypeScale.nav, maxLines = 1) },
+                        colors = NavigationBarItemDefaults.colors(indicatorColor = c.gold.copy(alpha = 0.12f), selectedTextColor = c.gold, unselectedTextColor = c.secondary))
+                }
+            }
+        }
+        if (!showBar) Spacer(Modifier.navigationBarsPadding())
     }
 }
 

@@ -44,10 +44,16 @@ object Brand {
 }
 
 val LightColors = MyLogColors(
-    background = Color(0xFFFFFFFF), surface = Color(0xFFEFEFF1), border = Color(0xFFE5E5E7), text = Color(0xFF111113),
-    secondary = Color(0xFF8A8A8E), gold = Color(0xFF87621F), incoming = Color(0xFF2E8F5B), outgoing = Color(0xFF2F6FCB),
-    missed = Color(0xFFE0392E), rejected = Color(0xFFB56A00), blocked = Color(0xFF777B82), unknown = Color(0xFF92969D),
-    success = Color(0xFF2E9B5E), warning = Color(0xFFB56A00), error = Color(0xFFE0392E), info = Color(0xFF2F6FCB), isDark = false,
+    background = Color(0xFFFFFFFF), surface = Color(0xFFF5F5F6), border = Color(0xFFE5E5E7), text = Color(0xFF191B1E),
+    secondary = Color(0xFF656970), gold = Color(0xFF87621F), incoming = Color(0xFF23865D), outgoing = Color(0xFF3568B8),
+    missed = Color(0xFFD14343), rejected = Color(0xFFC07826), blocked = Color(0xFF777B82), unknown = Color(0xFF92969D),
+    success = Color(0xFF23865D), warning = Color(0xFFC07826), error = Color(0xFFD14343), info = Color(0xFF3568B8), isDark = false,
+)
+/** Colors of the agreed Home design; applied only inside the Home page. */
+val HomeDesignColors = LightColors.copy(
+    surface = Color(0xFFEFEFF1), text = Color(0xFF111113), secondary = Color(0xFF8A8A8E),
+    incoming = Color(0xFF2E8F5B), outgoing = Color(0xFF2F6FCB), missed = Color(0xFFE0392E), rejected = Color(0xFFB56A00),
+    success = Color(0xFF2E9B5E), warning = Color(0xFFB56A00), error = Color(0xFFE0392E), info = Color(0xFF2F6FCB),
 )
 val DarkColors = MyLogColors(
     background = Color(0xFF141517), surface = Color(0xFF202225), border = Color(0xFF303338), text = Color(0xFFF5F5F5),

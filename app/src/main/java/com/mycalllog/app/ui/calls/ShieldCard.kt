@@ -68,8 +68,7 @@ fun ShieldCard(health: HealthState, onDetails: () -> Unit, onDismiss: () -> Unit
                     }, contentAlignment = Alignment.Center) {
                     Text(btn, fontFamily = Plex, fontWeight = FontWeight.SemiBold, fontSize = 15.5.sp, color = if (health == HealthState.OK) c.text else Color.White)
                 }
-                Text("تفاصيل الأرشفة", fontFamily = Plex, fontWeight = FontWeight.Medium, fontSize = 13.5.sp, color = c.gold,
-                    modifier = Modifier.padding(top = 4.dp, bottom = 10.dp).clip(RoundedCornerShape(16.dp)).clickable { onDismiss(); onDetails() }.padding(horizontal = 14.dp, vertical = 10.dp))
+                Spacer(Modifier.height(14.dp))
             }
         }
     }
